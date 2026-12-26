@@ -66,6 +66,7 @@ async function panel(){document.body.classList.add('nv');$('#novios').hidden=fal
    if(S?.id&&!S.busy){const g=rows.get(S.id);if(!g){D.close();toast('Esa invitación se eliminó desde otro dispositivo.')}else if(!S.ready&&!S.ask&&!S.hold&&S.k!=JSON.stringify(g)&&S.name==JSON.parse(S.k).name&&S.seats==JSON.parse(S.k).seats&&!S.touched)edit(g.id)}
    net('Sincronizado con la hoja de Google')}
   catch(e){if(e.message=='llave')return locked();if(seen)net('Sin conexión. La lista se actualiza sola al volver.',true);else off('La lista no cargó. Revisa tu conexión; se vuelve a intentar sola.')}finally{loading=false}}
- $('#n-add').onclick=add;$('#n-q').oninput=draw;$('#n-share').onclick=e=>copy(e.currentTarget,location.href.split('#')[0]+'#k='+K);
+ $('#n-add').onclick=add;$('#n-q').oninput=draw;const mine=()=>location.href.split(/[?#]/)[0]+'#k='+K;if(navigator.share){$('#n-send').hidden=false;$('#n-send').onclick=()=>navigator.share({title:'Panel de invitados',text:'Nuestro panel de invitados. Es privado: solo para nosotros dos.',url:mine()}).catch(()=>{})}
+ $('#n-share').onclick=e=>copy(e.currentTarget,mine());
  addEventListener('hashchange',()=>{const k=keyOf(location.hash);if(k){K=k;store.set(k);history.replaceState(null,'',location.pathname);load()}});
  document.addEventListener('visibilitychange',load);addEventListener('online',load);setInterval(load,10000);load()}

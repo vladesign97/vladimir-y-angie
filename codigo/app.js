@@ -309,17 +309,21 @@ function frame(ms){const dt=Math.min(.1,ms/1000-last);if(last&&!document.hidden&
 /* ---------- sonido: olas sintetizadas ---------- */
 let ac,master,swell=null,mus=null;
 const TUNE='TUNEURL';
-/* melodía original en vals lento; se repite cruzando el final con el comienzo */
-async function music(){const g=ac.createGain(),b=await ac.decodeAudioData(await(await fetch(TUNE)).arrayBuffer());g.gain.value=0;g.connect(master);const play=at=>{const s=ac.createBufferSource(),v=ac.createGain();s.buffer=b;s.connect(v).connect(g);v.gain.setValueAtTime(0,at);v.gain.linearRampToValueAtTime(1,at+(mus?2.5:.4));s.start(at);mus.next=at+b.duration-3.5};mus={g,play,next:0};play(ac.currentTime+.1);mus.first=ac.currentTime}
-function startSound(){if(ac)return;try{ac=new (window.AudioContext||webkitAudioContext)()}catch(e){return}ac.resume?.();
+/* "Uno, tres, tres": melodía propia (ver codigo/melodia/componer.py); se repite cruzando el final con el comienzo */
+async function music(){const g=ac.createGain(),b=await ac.decodeAudioData(await(await fetch(TUNE)).arrayBuffer());g.gain.value=0;g.connect(master);const play=at=>{const s=ac.createBufferSource(),v=ac.createGain();s.buffer=b;s.connect(v).connect(g);v.gain.setValueAtTime(0,at);v.gain.linearRampToValueAtTime(1,at+(mus?2.5:.15));s.start(at);mus.next=at+b.duration-3.5};mus={g,play,next:0};play(ac.currentTime+.1);mus.first=ac.currentTime}
+/* suena desde que carga; si el navegador exige un toque antes de sonar, arranca con el primero, en cualquier parte */
+const TAPS=['pointerdown','pointerup','touchend','click','keydown'];let muted=false,woke=0;
+const wake=()=>{if(!ac)return;if(ac.state=='running')return;ac.resume?.()?.catch?.(()=>{})};
+const lit=()=>{const on=ac?.state=='running';if(on&&!woke)woke=performance.now();$('#sound').setAttribute('aria-pressed',on&&!muted);if(on)TAPS.forEach(t=>removeEventListener(t,wake,true))};
+function startSound(){if(ac)return wake();try{navigator.audioSession&&(navigator.audioSession.type='playback')}catch(e){}try{ac=new (window.AudioContext||webkitAudioContext)()}catch(e){return}ac.onstatechange=lit;TAPS.forEach(t=>addEventListener(t,wake,true));wake();lit();
  const n=ac.sampleRate*6,b=ac.createBuffer(2,n,ac.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);let l=0;for(let i=0;i<n;i++){l=.97*l+.03*(Math.random()*2-1);d[i]=l*3+(Math.random()*2-1)*.12}for(let i=0;i<4000;i++){const k=i/4000;d[i]=d[i]*k+d[n-4000+i]*(1-k)}}
  const s=ac.createBufferSource();s.buffer=b;s.loop=true;s.loopEnd=(n-4000)/ac.sampleRate;const f=ac.createBiquadFilter();f.type='lowpass';const g=ac.createGain();g.gain.value=0;master=ac.createGain();master.gain.value=1;s.connect(f).connect(g).connect(master).connect(ac.destination);s.start();let c=0;
- music().catch(()=>{});swell=k=>{if(c++%6)return;const t=ac.currentTime;g.gain.setTargetAtTime(.055+k*.30,t,.25);if(mus?.first!=null){mus.g.gain.setTargetAtTime(.44*(1-.35*k),t,t-mus.first<4?1.6:.5);if(t>mus.next-1)mus.play(Math.max(t,mus.next))}f.frequency.setTargetAtTime(420+k*2600,t,.25)};$('#sound').classList.add('show');
+ music().catch(()=>{});swell=k=>{if(c++%6||ac.state!='running')return;const t=ac.currentTime;g.gain.setTargetAtTime(.055+k*.30,t,.25);if(mus?.first!=null){mus.g.gain.setTargetAtTime(.44*(1-.35*k),t,t-mus.first<4?.35:.5);if(t>mus.next-1)mus.play(Math.max(t,mus.next))}f.frequency.setTargetAtTime(420+k*2600,t,.25)};$('#sound').classList.add('show');
  const raw=Uint8Array.from(atob('BRUSH64'),c=>c.charCodeAt(0)).buffer;ac.decodeAudioData(raw,buf=>{const q=ac.createBufferSource();q.buffer=buf;q.loop=true;q.loopStart=.06;q.loopEnd=buf.duration-.06;const v=ac.createGain();v.gain.value=0;q.connect(v).connect(master);q.start(0,.06);brushN={q,v}},()=>{})}
 let brushN=null;const brush=k=>{if(brushN){const t=ac.currentTime;brushN.v.gain.setTargetAtTime(k?.10+.30*k:0,t,k?.07:.11);if(k)brushN.q.playbackRate.setTargetAtTime(.86+.22*k,t,.12)}};
 function noise(list){if(!ac)return;const t=ac.currentTime;for(const [o,fr,v,dec,q=1.4] of list){const L=Math.round(dec*8),b=ac.createBuffer(1,L,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/dec);const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=fr;f.Q.value=q;g.gain.value=v;s.connect(f).connect(g).connect(master);s.start(t+o)}}
-$('#sound').onclick=e=>{const b=e.currentTarget,on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);master&&master.gain.setTargetAtTime(on?1:0,ac.currentTime,.15)};
-document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume();last=0});
+$('#sound').onclick=e=>{if(!ac)return startSound();if(!woke||performance.now()-woke<700)return wake();muted=!muted;lit();master.gain.setTargetAtTime(muted?0:1,ac.currentTime,.15)};
+document.addEventListener('visibilitychange',()=>{if(ac&&woke)document.hidden?ac.suspend():wake();last=0});
 const buzz=p=>navigator.userActivation?.isActive&&navigator.vibrate?.(p);
 
 /* ---------- letras hundidas en la arena ---------- */
@@ -430,7 +434,7 @@ async function answer(yes){const n=yes?coming.filter(Boolean).length:0,b=$(yes?'
  try{r=await api({a:'resp',id:G.hash,n},25000)}catch(e){$('#fail').hidden=false}sending=false;b.textContent=t;$('#no').disabled=false;people();if(!r)return;if(r.gone){remember(null);dead=true;G=null;return setup()}
  done=r.status;remember(done);buzz(12);thanks();anim($('#e-ask'),[{opacity:1},{opacity:0}],{duration:500}).then(()=>{HINT[5]();$('#e-ask').getAnimations().forEach(a=>a.cancel())});$('#f5').classList.remove('show');setTimeout(()=>{if(done)$('#f5').hidden=true},700);turn('#p1','#p2')}
 $('#yes').onclick=()=>answer(true);$('#no').onclick=()=>answer(false);
-function thanks(){const y=done=='si';$('#sum').textContent=y?'¡Gracias!':'Gracias por avisarnos';fit($('#sum'),y?66:47,275,30);$('#how').textContent=y?`${plural?'Su':'Tu'} asistencia queda confirmada.`:plural?'Los vamos a extrañar.':'Te vamos a extrañar.'}
+function thanks(){const y=done=='si';$('#sum').textContent=y?'¡Gracias!':'Gracias por avisarnos';fit($('#sum'),y?66:47,275,30);$('#when').hidden=!y;$('#how').textContent=y?`${plural?'Su':'Tu'} asistencia queda confirmada.`:plural?'Los vamos a extrañar.':'Te vamos a extrañar.'}
 async function turn(a,b){const A=$(a),B=$(b);await anim(A,[{opacity:1,transform:'none'},{opacity:0,transform:`translateY(${-8*U}px)`}],{duration:220});A.hidden=true;B.hidden=false;A.getAnimations().forEach(x=>x.cancel());B.animate([{opacity:0,transform:`translateY(${10*U}px)`},{opacity:1,transform:'none'}],{duration:calm?1:420,easing:'cubic-bezier(.2,.8,.3,1)'})}
 
 let rz,lw=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{lw=innerWidth;measure();sizeSea();if(SRC)return nvDraw?.();HINT[scene]?.();if(scene==4)tick(true);if(scene==3&&cover)bury();settle(scene)},180)});
@@ -443,7 +447,7 @@ const FOAMS=['FOAMIMG','GRAINIMG'];
 async function shore(){scene=6;measure();const P=$('#novios'),head=$('#n-head');nvDraw=()=>{P.style.setProperty('--pu',U+'px');etch('#e-nov',[['Nuestros invitados',36,46]])};
  addEventListener('scroll',()=>head.style.opacity=clamp(1.15-scrollY/(110*U)),{passive:true});const F=new Image,Gr=new Image;F.src=FOAMS[0];Gr.src=FOAMS[1];P.style.setProperty('--shell',`url(${$('.prop').src})`);P.style.setProperty('--pu',U+'px');
  await Promise.all([...[F,Gr,$('#beach')].map(i=>i.decode().catch(()=>{})),document.fonts.load('700 30px KalamSand','Nuestros')]);nvDraw();const im={S:$('#beach'),F,G:Gr};sizeSea();gl=ground.init(im);if(!gl)$('#ground').hidden=true;sea.init(im);lo=66;am=34;sizeSea();base.fill(rest(0));requestAnimationFrame(frame)}
-(async()=>{if(SRC){shore().catch(()=>{});return panel()}sync();measure();lw=innerWidth;const c=$('#card').cloneNode(true);c.removeAttribute('id');c.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));$('#slot').append(c);
+(async()=>{if(SRC){shore().catch(()=>{});return panel()}sync();if(G||!inv)startSound();measure();lw=innerWidth;const c=$('#card').cloneNode(true);c.removeAttribute('id');c.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));$('#slot').append(c);
  const F=new Image,Gr=new Image;F.src=FOAMS[0];Gr.src=FOAMS[1];await Promise.all([F,Gr,...document.images].map(i=>i.decode().catch(()=>{})));await Promise.all(['82px Allura','20px Bellefair','700 30px KalamSand',].map(x=>document.fonts.load(x,'Vladimir 78 días')));
  dress();sizeSea();const im={S:$('#beach'),F,G:Gr};gl=ground.init(im);if(!gl)$('#ground').hidden=true;sea.init(im);
  const no=dead||inv?.bad;if(no)closed();else if(done){show(5);cover=0;HINT[5]()}else HINT[1]();base.fill(FULL());flood={up:true,to:FULL(),d:.01,t:9,ok:null};if(!no)seat(scene,3500);requestAnimationFrame(frame);await wait(200);const p=surge(null,4.2);busy=false;if(dead&&!document.body.classList.contains('closed'))closed();else if(done&&scene==1)go(5);else if(!done&&scene==5&&G){HINT[5]();$('#f5').classList.add('show')}await p})();

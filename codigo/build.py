@@ -16,7 +16,7 @@ def page(ref,head=''):
     for k,v in (('/*FONTS*/',css),('/*CODEC*/',R('codec.js')),('/*PANELCSS*/',R('panel.css')),('<!--PANEL-->',R('panel.part.html').strip()),('/*PANELJS*/',R('panel.js')),('/*APP*/',R('app.js')),('<!--HEAD-->',head)):h=h.replace(k,v)
     for k,f in IMG.items():h=h.replace(f'src="{k}"',f'src="{ref(f"assets/{f}.webp")}"')
     for k,f in URL.items():h=h.replace(f'url({k})',f'url({ref(f"assets/{f}.webp")})')
-    return h.replace('BRUSH64',base64.b64encode(open('v3/roce.mp3','rb').read()).decode()).replace('FOAMIMG',ref('assets/foam.webp')).replace('GRAINIMG',ref('assets/grain.webp')).replace('TUNEURL',ref('audio/melodia.mp3')).replace('APIURL',API)
+    return h.replace('BRUSH64',base64.b64encode(open('v3/roce.mp3','rb').read()).decode()).replace('FOAMIMG',ref('assets/foam.webp')).replace('GRAINIMG',ref('assets/grain.webp')).replace('TUNEURL',ref('audio/uno-tres-tres.mp3')).replace('APIURL',API)
 as_panel=lambda h:h.replace("const ROLE='invitacion'","const ROLE='panel'").replace('<title data-v>Vladimir & Angie: nos casamos','<title data-v>Invitados: Vladimir & Angie')
 # --- nube
 def ext(pre):

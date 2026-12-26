@@ -40,6 +40,18 @@ const hoja = () => SpreadsheetApp.getActive().getSheetByName('Invitados');
 const limpio = t => String(t || '').replace(/[^0-9A-Za-zÁÉÍÓÚÜÑáéíóúüñ .,&'()\-]/g, '').replace(/\s+/g, ' ').replace(/^[^0-9A-Za-zÁÉÍÓÚÜÑáéíóúüñ(]+/, '').trim().slice(0, 40);
 const ESTADO = { 'Confirmó': 'si', 'No asistirá': 'no' }, TEXTO = { si: 'Confirmó', no: 'No asistirá', pendiente: 'Pendiente' };
 
+/* La lista se guarda 20 segundos en memoria para responder más rápido a quien solo mira; todo lo que escribe lee siempre la hoja. */
+const memoria = () => CacheService.getScriptCache();
+const olvida = () => { try { memoria().removeAll(['filas', 'lugar']); } catch (x) {} };
+function recuerda(k, f) {
+  try { const v = memoria().get(k); if (v) return JSON.parse(v); } catch (x) {}
+  const v = f();
+  try { memoria().put(k, JSON.stringify(v), 20); } catch (x) {}
+  return v;
+}
+/** Si ustedes escriben directo en la hoja, el cambio se ve de inmediato. */
+function onEdit() { olvida(); }
+
 function filas() {
   const h = hoja(), n = h.getLastRow() - 1;
   if (n < 1) return [];
@@ -48,7 +60,8 @@ function filas() {
     status: ESTADO[r[4]] || 'pendiente', count: Number(r[5]) || 0,
     rt: r[6] ? new Date(r[6]).getTime() : 0, at: r[7] ? new Date(r[7]).getTime() : 0 })).filter(g => /^inv-/.test(g.id));
 }
-function lugar() {
+const lugar = () => recuerda('lugar', leerLugar);
+function leerLugar() {
   const p = SpreadsheetApp.getActive().getSheetByName('Panel'), v = p ? p.getRange('B5:B7').getValues().map(r => String(r[0]).trim()) : [];
   return v[0] ? { n: v[0], t: v[1], m: /^https:\/\//.test(v[2]) ? v[2] : '' } : null;
 }
@@ -69,7 +82,7 @@ function doPost(e) {
     }
     const llave = PropertiesService.getScriptProperties().getProperty('LLAVE');
     if (!llave || d.k !== llave) return json({ error: 'llave' });
-    if (d.a === 'list') return json({ list: filas().map(publico) });
+    if (d.a === 'list') return json({ list: recuerda('filas', filas).map(publico) });
     if (d.a === 'add') return json(conTurno(() => crear(d)));
     if (d.a === 'edit') return json(conTurno(() => editar(d)));
     if (d.a === 'del') return json(conTurno(() => borrar(d)));
@@ -83,14 +96,14 @@ function doPost(e) {
 function conTurno(f) {
   const l = LockService.getScriptLock();
   l.waitLock(20000);
-  try { const r = f(); SpreadsheetApp.flush(); return r; } finally { l.releaseLock(); }
+  try { const r = f(); SpreadsheetApp.flush(); return r; } finally { olvida(); l.releaseLock(); }
 }
 const busca = id => filas().find(g => g.id === String(id));
 
 /** Lo único que puede leer un invitado: su propia invitación y el lugar. */
 const suya = g => ({ name: g.name, seats: g.seats, status: g.status, count: g.count, v: g.rt, lugar: lugar() });
 function ver(d) {
-  const g = busca(d.id);
+  const g = recuerda('filas', filas).find(g => g.id === String(d.id)) || busca(d.id);
   return g ? suya(g) : { gone: true };
 }
 /**
@@ -108,7 +121,7 @@ function responder(d) {
   if (antes && d.v !== undefined && Math.abs((Number(d.v) || 0) - g.rt) > 5) return Object.assign(suya(g), { ya: true });
   hoja().getRange(g.fila, 5, 1, 3).setValues([[TEXTO[s], n, new Date()]]);
   SpreadsheetApp.flush();
-  return Object.assign(suya(busca(d.id)), { aviso: { nombre: g.name, texto: (antes ? 'Cambió su respuesta: ' : '') + (n ? (n === 1 ? 'viene 1' : 'vienen ' + n) + ' de ' + g.seats : 'no asistirá') } });
+  return Object.assign(suya(busca(d.id)), { aviso: { nombre: g.name, seats: g.seats, n: n, antes: antes, texto: (antes ? 'Cambió su respuesta: ' : '') + (n ? (n === 1 ? 'viene 1' : 'vienen ' + n) + ' de ' + g.seats : 'no asistirá') } });
 }
 /** Bitácora de respuestas, de la más vieja a la más nueva. */
 function anotar(a) {

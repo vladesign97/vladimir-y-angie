@@ -1,5 +1,5 @@
 """Una plantilla y dos salidas: site/ (lo que va a la nube, con archivos aparte) y dist/ (pruebas en un solo archivo, sin red)."""
-import base64,subprocess,os,shutil,json
+import base64,subprocess,os,shutil,json,hashlib
 for d in ('dist','site/a','site/panel'):os.makedirs(d,exist_ok=True)
 R=lambda p:open(p,encoding='utf-8').read()
 chars=''.join(chr(c) for c in range(32,127))+'áéíóúñÁÉÍÓÚÑüÜ¡¿−…'
@@ -23,16 +23,20 @@ def page(ref,head=''):
     for k,f in URL.items():h=h.replace(f'url({k})',f'url({ref(f"assets/{f}.webp")})')
     h=h.replace("'LASFOTOS'",','.join(repr(ref(p)) for p in (FOTOS or ['assets/couple.webp']))).replace('src="ESPUMA"','src="data:image/webp;base64,'+base64.b64encode(open('assets/espuma-s.webp','rb').read()).decode()+'"')
     return h.replace('BRUSH64',base64.b64encode(open('v3/roce.mp3','rb').read()).decode()).replace('FOAMIMG',ref('assets/foam.webp')).replace('GRAINIMG',ref('assets/grain.webp')).replace('TUNEURL',ref('audio/uno-tres-tres.mp3')).replace('APIURL',API)
-as_panel=lambda h:h.replace("'PANEL'!='1'",'false').replace('A=window.AG={t0','A=window.AG={panel:1,t0').replace("const ROLE='invitacion'","const ROLE='panel'").replace('<title data-v>Vladimir & Angie: nos casamos','<title data-v>Invitados: Vladimir & Angie')
+as_panel=lambda h:h.replace("'PANEL'!='1'",'false').replace("'PANEL'=='1'",'true').replace('A=window.AG={t0','A=window.AG={panel:1,t0').replace("const ROLE='invitacion'","const ROLE='panel'").replace('<title data-v>Vladimir & Angie: nos casamos','<title data-v>Invitados: Vladimir & Angie')
 # --- nube
 def ext(pre):
-    def ref(p):USED.add(os.path.basename(p));shutil.copy(p,'site/a/'+os.path.basename(p));return pre+'a/'+os.path.basename(p)
+    def ref(p):USED.add(os.path.basename(p));shutil.copy(p,'site/a/'+os.path.basename(p));return pre+'a/'+os.path.basename(p)+'?v='+hashlib.sha1(open(p,'rb').read()).hexdigest()[:8]
     return ref
 USED={'icono.png','portada.jpg'}
 icon=lambda p:f'<meta name="robots" content="noindex,nofollow"><link rel="icon" href="{p}a/icono.png"><link rel="apple-touch-icon" href="{p}a/icono.png">'
 og=f'<link rel="canonical" href="{SITE}">'+''.join(f'<meta property="og:{k}" content="{v}">' for k,v in dict(title='Vladimir &amp; Angie: nos casamos',description='Una invitación que trae el mar. 13 de marzo de 2027.',image=SITE+'a/portada.jpg',type='website',url=SITE,locale='es_NI').items())+'<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">'
-open('site/index.html','w').write(page(ext(''),icon('')+og));PH=icon('../')+'<link rel="manifest" href="app.webmanifest"><meta name="apple-mobile-web-app-title" content="Invitados">'
-open('site/panel/index.html','w').write(as_panel(page(ext('../'),PH)));shutil.copy('sw.js','site/panel/sw.js');open('site/panel/app.webmanifest','w').write(R('app.webmanifest').replace('ICONSIZE','180x180'));open('site/.nojekyll','w').write('')
+# lo que se ve primero se pide desde la cabecera, a la vez que la página
+FIRST=lambda p:''.join(f'<link rel="preload" as="fetch" crossorigin href="{ext(p)("assets/"+f+".webp")}">' for f in ('foam','grain'))
+open('site/index.html','w').write(page(ext(''),icon('')+FIRST('')+og));PH=icon('../')+'<link rel="manifest" href="app.webmanifest"><meta name="apple-mobile-web-app-title" content="Invitados">'
+open('site/panel/index.html','w').write(as_panel(page(ext('../'),PH)));V=hashlib.sha1((R('site/index.html')+R('site/panel/index.html')+R('sw.js')).encode()).hexdigest()[:8]
+h=R('site/panel/index.html').replace('VERSIONID',V);open('site/panel/index.html','w').write(h);open('site/version.txt','w').write(V)
+shutil.copy('sw.js','site/panel/sw.js');open('site/panel/app.webmanifest','w').write(R('app.webmanifest').replace('ICONSIZE','180x180'));open('site/.nojekyll','w').write('')
 for f in os.listdir('site/a'):
     if f not in USED:os.remove('site/a/'+f)
 print('site',sum(os.path.getsize(os.path.join(a,f)) for a,_,c in os.walk('site') for f in c)//1024,'KB; api','sí' if API else 'NO')

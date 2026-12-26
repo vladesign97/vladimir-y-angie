@@ -12,19 +12,36 @@ const guardado = (k, v) => { const p = PropertiesService.getScriptProperties(); 
 /** Lo que el panel puede pedir (doPost ya comprobó la llave). */
 function empuje(d) {
   if (d.a === 'avisos') return { pub: identidad().pub };
-  if (d.a === 'ultimo') return Date.now() - (guardado('PRUEBA') || 0) < 60000 ? { t: 'Aviso de prueba', n: 'Los avisos funcionan en este dispositivo.', at: Date.now() } : guardado('ULTIMO') || { t: '' };
+  if (d.a === 'ultimo') return novedades();
   if (!SERVICIOS.test(String(d.s))) return { error: 'datos' };
   if (d.a === 'sus') return conTurno(() => { guardado('SUSCRITOS', (guardado('SUSCRITOS') || []).filter(s => s !== d.s).concat(d.s).slice(-10)); return { ok: true }; });
   if (d.a === 'des') { olvidar([d.s]); return { ok: true }; }
-  if (d.a === 'prueba') guardado('PRUEBA', Date.now());
+  // unos segundos de margen para salir del panel: con él abierto, el iPhone no muestra la tira
+  if (d.a === 'prueba') { Utilities.sleep(6000); guardado('PRUEBA', Date.now()); }
   if (d.a === 'prueba') return { ok: empujar([d.s])[0] };
   return { error: 'accion' };
 }
 function olvidar(L) { conTurno(() => guardado('SUSCRITOS', (guardado('SUSCRITOS') || []).filter(s => L.indexOf(s) < 0))); }
 
+/** Lo que el teléfono pregunta al recibir un aviso: las últimas respuestas, de la más vieja a la más nueva. */
+function novedades() {
+  const p = guardado('PRUEBA') || 0, L = guardado('NOVEDADES') || [];
+  if (Date.now() - p < 60000) L.push({ t: 'Los avisos ya funcionan', n: 'Así les llegará cada respuesta de sus invitados.', at: p });
+  L.sort((x, y) => x.at - y.at);
+  return Object.assign({ t: '', L: L }, L[L.length - 1]);
+}
+/** «Familia Pérez nos acompaña», «Ana y Luis nos acompañan». */
+const varios = nombre => !/^(familia|flia)/i.test(nombre) && /(,|&| y | e )/i.test(nombre);
+function redactar(a, total) {
+  const v = varios(a.nombre), ya = total === 1 ? 'Ya hay 1 persona confirmada.' : 'Ya son ' + total + ' personas confirmadas.';
+  if (!a.n) return { t: a.nombre + (v ? ' no podrán venir' : ' no podrá venir'), n: (a.antes ? 'Cambió su respuesta. ' : '') + (total ? (total === 1 ? 'Sigue 1 persona confirmada.' : 'Siguen ' + total + ' personas confirmadas.') : 'Todavía no hay personas confirmadas.') };
+  const t = a.nombre + (v ? ' nos acompañan' : ' nos acompaña'), c = a.seats === 1 ? '' : a.n === a.seats ? 'Vienen los ' + a.n + '. ' : (a.n === 1 ? 'Viene 1' : 'Vienen ' + a.n) + ' de ' + a.seats + '. ';
+  return { t: t, n: (a.antes ? 'Cambió su respuesta. ' : '') + c + (total === a.n && !a.antes ? '¡La primera confirmación!' : ya) };
+}
 function avisar(a) {
   const total = filas().reduce((s, g) => s + (g.status === 'si' ? g.count : 0), 0), linea = a.nombre + ': ' + a.texto;
-  guardado('ULTIMO', { t: linea, n: total === 1 ? 'Va 1 persona confirmada.' : 'Van ' + total + ' personas confirmadas.', at: Date.now() });
+  // dentro del turno: dos respuestas a la vez dejan dos novedades
+  conTurno(() => { const L = guardado('NOVEDADES') || []; L.push(Object.assign(redactar(a, total), { at: Math.max(Date.now(), L.length ? L[L.length - 1].at + 1 : 0) })); guardado('NOVEDADES', L.slice(-12)); });
   try { empujar(guardado('SUSCRITOS') || []); } catch (x) {}
   const p = PropertiesService.getScriptProperties(), url = p.getProperty('CLAUDE_URL'), t = p.getProperty('CLAUDE_TOKEN');
   if (url && t) try {

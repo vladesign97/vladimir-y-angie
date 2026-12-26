@@ -640,7 +640,8 @@ function closed(){document.body.classList.add('closed');show(5);cover=0;placePro
 function resetEnv(){for(const e of [...$('#s1').querySelectorAll('*'),$('#card'),$('.fall'),$('#sealB'),$('#sealB img')])e.getAnimations().forEach(a=>a.cancel());$('#flap').style.zIndex='';$('#seal').style.display='';$('#whole').style.visibility='';$('#sealT').style.visibility='hidden';$('#sealB').style.visibility='';$('#sealC').style.visibility='hidden';sandClear();envLow=()=>0;$('#env').classList.remove('press')}
 /* curvas muestreadas: un solo movimiento continuo, sin costuras entre tramos */
 const e5=x=>{x=clamp(x);return x*x*x*(x*(x*6-15)+10)},path=(f,n=48)=>Array.from({length:n+1},(_,i)=>f(i/n));
-async function open(){if(busy||scene!==1)return;busy=true;startSound();if(await window.PANTALLA?.ask()){clearTimeout(rz);resized()}$('#seal').style.display='none';
+// si el toque llega cuando el agua todavía tapa el sobre, se guarda y el sello se rompe en cuanto queda a la vista
+let hush=0;async function open(){if(busy||scene!==1)return;startSound();if(flood&&edge[N>>1]>(HU-780)/2+110){clearTimeout(hush);hush=setTimeout(open,90);return}busy=true;if(await window.PANTALLA?.ask()){clearTimeout(rz);resized()}$('#seal').style.display='none';
  // la tarjeta de la escena 2 se dibuja desde ya, invisible: al tomar el relevo no parpadea ni aparece un recuadro
  const S2=$('#s2');Object.assign(S2.style,{display:'block',visibility:'visible',opacity:.001,willChange:'opacity',pointerEvents:'none'});const u=v=>v*U+'px',L=$('#slot .letter'),flap=$('#flap'),env=$('#env'),T=$('#sealT'),B=$('#sealB'),F=$('.fall');
  env.classList.add('press');await wait(150);noise([[0,1700,.42,190],[.035,2700,.24,130],[.09,1200,.24,220],[.19,2300,.09,100]]);buzz([14,30,8]);

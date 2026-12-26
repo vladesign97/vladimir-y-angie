@@ -1,0 +1,44 @@
+/* ---------- panel de los novios ---------- */
+async function panel(){document.body.classList.add('nv');$('#novios').hidden=false;document.title='Invitados: Vladimir & Angie';
+ const BASE=new URL('../',location.href).href.split('#')[0]+'#',store={get:()=>{try{return localStorage.getItem('va-panel')}catch(e){return null}},set:v=>{try{localStorage.setItem('va-panel',v)}catch(e){}}};
+ const keyOf=t=>/#k=([0-9a-f]{40,80})/.exec(t)?.[1];let K=keyOf(location.hash);if(K){store.set(K);history.replaceState(null,'',location.pathname+location.search)}else K=store.get();
+ let rows=new Map,only=null,asking=null,editing=null,fresh=null,work=0,ver=0;
+ const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},say=(q,t,bad)=>{const m=$(q);m.textContent=t;m.classList.toggle('bad',!!bad)};
+ const link=g=>BASE+g.id,seats=n=>n==1?'1 persona':n+' personas',FAIL='No se pudo guardar. Revisa tu conexión e inténtalo otra vez.';
+ const call=async o=>{work++;ver++;try{return await api({...o,k:K})}finally{work--;ver++}},keep=g=>rows.set(g.id,g);
+ const copy=async(b,t,u)=>{const was=b.dataset.t||(b.dataset.t=b.textContent);try{await navigator.clipboard.writeText(t);b.textContent='Copiado'}catch(e){const i=u||b.parentNode.appendChild(el('input','url'));i.hidden=false;i.readOnly=true;i.value=t;i.focus();i.select();const ok=document.execCommand('copy');b.textContent=ok?'Copiado':'Cópialo abajo';i.hidden=ok}setTimeout(()=>b.textContent=was,1800)};
+ /* un mismo formulario para crear y para editar; al editar también se puede anotar una respuesta que llegó por teléfono */
+ function editor(g,label,done){const f=el('form','ed');let n=g?.seats||2;
+  const L=el('label'),nm=el('input');nm.value=g?.name||'';nm.maxLength=40;nm.autocomplete='off';nm.placeholder='Familia Pérez';nm.dataset.a='nm';L.append(el('span','','Nombre en el sobre'),nm);
+  const q=el('fieldset'),s=el('div','step'),a=el('button','','−'),o=el('output','',n),b=el('button','','+');q.append(el('legend','','Cantidad de personas'));a.type=b.type='button';a.setAttribute('aria-label','Una persona menos');b.setAttribute('aria-label','Una persona más');a.onclick=()=>{n=Math.max(1,n-1);paint()};b.onclick=()=>{n=Math.min(12,n+1);paint()};s.append(a,o,b);q.append(s);
+  let A=null,sel=null;if(g){A=el('label');sel=el('select');A.append(el('span','','Respuesta, si les avisaron por otro medio'),sel)}
+  const z=el('p','msg'),go=el('button','b',label),R=el('div','row');z.setAttribute('role','alert');R.append(go);if(g){const c=el('button','t','Cancelar');c.type='button';c.onclick=()=>{editing=null;draw()};R.append(c)}
+  let ans=g?g.status=='pendiente'?'p':g.status=='no'?'0':String(g.count):'p';
+  function paint(){o.textContent=n;a.disabled=n==1;b.disabled=n==12;if(!sel)return;if(+ans>n)ans=String(n);sel.replaceChildren();const O=(v,x)=>{const q=el('option','',x);q.value=v;sel.append(q)};O('p','Aún no responden');for(let i=n;i;i--)O(i,(i==1?'Viene ':'Vienen ')+i);O('0','No asisten');sel.value=ans}
+  if(sel)sel.onchange=()=>ans=sel.value;paint();f.append(L,q,...(A?[A]:[]),z,R);f.onsubmit=async e=>{e.preventDefault();const bad=(m,x)=>{z.textContent=m;z.className='msg bad';x?.focus()};z.textContent='';const name=clean(nm.value);if(!name)return bad('Escribe el nombre que irá en el sobre.',nm);
+   if([...rows.values()].some(x=>x.id!=g?.id&&x.name.toLowerCase()==name.toLowerCase()))return bad('Ya hay una invitación con ese nombre. Edítala en la lista o cambia el nombre.',nm);
+   go.disabled=true;go.textContent='Guardando…';try{await done({name,seats:n,...(g?{status:ans=='p'?'pendiente':+ans?'si':'no',count:ans=='p'?0:+ans}:{})})}catch(x){bad(FAIL)}go.disabled=false;go.textContent=label};return f}
+ const reset=()=>$('#n-new').replaceChildren(editor(null,'Generar enlace',async d=>{let i;do i=encodeInvite(d.name,Array(d.seats).fill(''));while([...rows.values()].some(x=>x.code==i.code));
+  const {g}=await call({a:'add',id:i.hash,code:i.code,...d});keep(g);fresh=g.id;only=null;reset();draw();say('#n-msg',`Enlace listo para ${g.name}, con ${seats(g.seats)}.`);$(`#n-list [data-id="${g.id}"] [data-a="c"]`)?.focus()}));
+ const SEC=[['pendiente','Por responder'],['si','Confirmaron'],['no','No asistirán']];
+ function draw(){const L=[...rows.values()].sort((a,b)=>(b.id==fresh)-(a.id==fresh)||a.name.localeCompare(b.name,'es')),by=k=>L.filter(g=>g.status==k),ppl=(k,a)=>a.reduce((s,g)=>s+(k=='si'?g.count:g.seats),0);if(only&&!by(only).length)only=null;
+  $('#n-sum').hidden=!L.length;$('#n-sum').replaceChildren(...SEC.map(([k,t])=>{const b=el('button'),a=by(k),n=ppl(k,a);b.append(el('b','',n),t);b.setAttribute('aria-pressed',only==k);b.setAttribute('aria-label',`${t}: ${seats(n)}`);b.disabled=!a.length;b.onclick=()=>{only=only==k?null:k;draw();$('#n-sum').children[SEC.findIndex(x=>x[0]==k)].focus()};return b}));
+  $('#n-empty').hidden=L.length>0;const act=document.activeElement?.closest?.('.g'),was=act&&[act.dataset.id,document.activeElement.dataset.a],old=new Map($$('#n-list .g').map(e=>[e.dataset.id,e]));
+  if(!editing||!old.has(editing)||old.get(editing).dataset.k!='ed'||!rows.has(editing))old.delete(editing);
+  $('#n-list').replaceChildren(...SEC.filter(([k])=>(!only||only==k)&&by(k).length).map(([k,t])=>{const s=el('section','grp'),a=by(k);s.append(el('h3','',t),el('p','',`${a.length==1?'1 invitación':a.length+' invitaciones'}, ${seats(ppl(k,a))}`));
+   for(const g of a){const key=editing==g.id?'ed':JSON.stringify([g,asking==g.id]);let e=old.get(g.id);if(!e||e.dataset.k!==key){e=card(g);e.dataset.id=g.id;e.dataset.k=key}s.append(e)}return s}));
+  if(was)$(`#n-list [data-id="${was[0]}"] [data-a="${was[1]}"]`)?.focus()}
+ function card(g){const c=el('article','g'),t=el('div','top');t.append(el('strong','',g.name),el('span','st '+g.status,g.status=='si'?`${g.count==1?'Viene':'Vienen'} ${g.count} de ${g.seats}`:''));c.append(t,el('p','n',seats(g.seats)+(g.rt&&g.status!='pendiente'?`. Respondió el ${new Date(g.rt).toLocaleDateString('es',{day:'numeric',month:'long'})}`:'')));
+  if(editing==g.id){c.append(editor(g,'Guardar cambios',async d=>{const r=await call({a:'edit',id:g.id,...d});if(r.gone)rows.delete(g.id);else keep(r.g);editing=null;draw();say('#n-msg',r.gone?`La invitación de ${g.name} ya no existe.`:`Guardado. El enlace de ${r.g.name} sigue siendo el mismo.`)}));return c}
+  const u=el('input','url'),a=el('div','row'),B=(cls,x,k,f)=>{const b=el('button',cls,x);b.dataset.a=k;b.onclick=()=>f(b);a.append(b);return b},A=(x,href,lab)=>{const v=el('a','t',x);v.href=href;v.target='_blank';v.rel='noopener';v.setAttribute('aria-label',lab);a.append(v)};u.hidden=true;u.setAttribute('aria-label','Enlace de '+g.name);
+  B('b','Copiar enlace','c',b=>copy(b,link(g),u));A('WhatsApp','https://wa.me/?text='+encodeURIComponent(`¡Hola! ${g.seats>1?'Queremos que nos acompañen':'Queremos que nos acompañes'} en nuestra boda. Esta es ${g.seats>1?'su':'tu'} invitación:\n${link(g)}`),'Enviar por WhatsApp la invitación de '+g.name);A('Ver',link(g),'Ver la invitación de '+g.name);
+  B('t','Editar','e',()=>{editing=g.id;asking=null;draw();$(`#n-list [data-id="${g.id}"] [data-a="nm"]`)?.focus()});B('t','Eliminar','d',()=>{asking=g.id;draw()});c.append(a,u);
+  if(asking==g.id){const q=el('div','ask'),yes=el('button','b','Eliminar enlace'),no=el('button','t','Conservar'),r=el('div','row');yes.dataset.a='d';q.append(el('p','',`El enlace de ${g.name} dejará de funcionar y no se puede recuperar.`),r);r.append(yes,no);no.onclick=()=>{asking=null;draw()};
+   yes.onclick=async()=>{yes.disabled=true;try{await call({a:'del',id:g.id})}catch(e){asking=null;draw();return say('#n-msg',FAIL,true)}rows.delete(g.id);asking=null;draw();say('#n-msg',`Eliminado: ${g.name}.`)};c.append(q)}
+  return c}
+ const off=t=>{$('#n-app').hidden=true;$('#n-state').hidden=false;$('#n-state').textContent=t},locked=()=>{off('Este panel es solo para los novios. Ábranlo con su enlace privado.');K=null};
+ let seen=false;async function load(){if(!K)return locked();if(work||document.hidden)return;const v=ver;try{const r=await api({a:'list',k:K},25000);if(v!=ver)return;rows=new Map(r.list.map(g=>[g.id,g]));if(!seen){seen=true;reset()}$('#n-state').hidden=true;$('#n-app').hidden=false;if(!asking||rows.has(asking))draw();else{asking=null;draw()}say('#n-net','')}
+  catch(e){if(e.message=='llave')return locked();if(seen)say('#n-net','Sin conexión. La lista se actualiza sola al volver.',true);else off('La lista no cargó. Revisa tu conexión; se vuelve a intentar sola.')}}
+ $('#n-share').onclick=e=>copy(e.currentTarget,location.href.split('#')[0]+'#k='+K);
+ addEventListener('hashchange',()=>{const k=keyOf(location.hash);if(k){K=k;store.set(k);history.replaceState(null,'',location.pathname);load()}});
+ document.addEventListener('visibilitychange',load);setInterval(load,20000);load()}

@@ -23,11 +23,15 @@ function preparar() {
     ['https://vladesign97.github.io/vladimir-y-angie/panel/#k=' + props.getProperty('LLAVE')],
     ['No borres ni cambies el orden de las columnas de la hoja Invitados.']]);
   p.setColumnWidth(1, 900);
+  // el lugar vive solo aquí: la página pública no lo trae, se entrega únicamente a quien abre un enlace vigente
+  if (!p.getRange('A5').getValue()) p.getRange('A5:A7').setValues([['Lugar (columna B)'], ['Ciudad (columna B)'], ['Enlace del mapa (columna B)']]);
 }
+/** Última hora para responder: 6 de febrero de 2027, medianoche de Nicaragua. */
+const LIMITE = Date.UTC(2027, 1, 7, 6);
 
 /** Si el enlace del panel se filtra: ejecuta esto y el anterior deja de servir. */
 function cambiarLlave() {
-  PropertiesService.getScriptProperties().deleteProperty('LLAVE');
+  PropertiesService.getScriptProperties().deleteProperty('LLAVE').deleteProperty('SUSCRITOS');
   preparar();
 }
 
@@ -44,6 +48,10 @@ function filas() {
     status: ESTADO[r[4]] || 'pendiente', count: Number(r[5]) || 0,
     rt: r[6] ? new Date(r[6]).getTime() : 0, at: r[7] ? new Date(r[7]).getTime() : 0 })).filter(g => /^inv-/.test(g.id));
 }
+function lugar() {
+  const p = SpreadsheetApp.getActive().getSheetByName('Panel'), v = p ? p.getRange('B5:B7').getValues().map(r => String(r[0]).trim()) : [];
+  return v[0] ? { n: v[0], t: v[1], m: /^https:\/\//.test(v[2]) ? v[2] : '' } : null;
+}
 const publico = g => { const o = Object.assign({}, g); delete o.fila; return o; };
 
 function doGet() { return json({ ok: true }); }
@@ -52,13 +60,20 @@ function doPost(e) {
   try {
     const d = JSON.parse(e.postData.contents);
     if (d.a === 'inv') return json(ver(d));
-    if (d.a === 'resp') return json(conTurno(() => responder(d)));
+    if (d.a === 'resp') {
+      const r = conTurno(() => responder(d)), aviso = r.aviso;
+      delete r.aviso;
+      // un aviso que falla nunca estropea la respuesta del invitado
+      if (aviso) try { anotar(aviso); if (typeof avisar === 'function') avisar(aviso); } catch (x) {}
+      return json(r);
+    }
     const llave = PropertiesService.getScriptProperties().getProperty('LLAVE');
     if (!llave || d.k !== llave) return json({ error: 'llave' });
     if (d.a === 'list') return json({ list: filas().map(publico) });
     if (d.a === 'add') return json(conTurno(() => crear(d)));
     if (d.a === 'edit') return json(conTurno(() => editar(d)));
     if (d.a === 'del') return json(conTurno(() => borrar(d)));
+    if (typeof empuje === 'function') return json(empuje(d));
     return json({ error: 'accion' });
   } catch (x) {
     return json({ error: 'datos' });
@@ -72,18 +87,35 @@ function conTurno(f) {
 }
 const busca = id => filas().find(g => g.id === String(id));
 
-/** Lo único que puede leer un invitado: su propia invitación. */
+/** Lo único que puede leer un invitado: su propia invitación y el lugar. */
+const suya = g => ({ name: g.name, seats: g.seats, status: g.status, count: g.count, v: g.rt, lugar: lugar() });
 function ver(d) {
   const g = busca(d.id);
-  return g ? { name: g.name, seats: g.seats, status: g.status, count: g.count } : { gone: true };
+  return g ? suya(g) : { gone: true };
 }
+/**
+ * Una invitación es una sola fila, y conTurno atiende las respuestas de una en una: por muchos teléfonos que respondan
+ * a la vez, nunca hay dos registros. Gana la primera; para cambiarla hay que haber visto la última (d.v), así nadie
+ * pisa sin querer lo que acaba de responder otra persona de la familia.
+ */
 function responder(d) {
   const g = busca(d.id);
   if (!g) return { gone: true };
-  if (g.status !== 'pendiente') return { name: g.name, seats: g.seats, status: g.status, count: g.count };
-  const n = Math.max(0, Math.min(g.seats, Math.floor(Number(d.n)) || 0)), s = n ? 'si' : 'no';
+  const n = Math.max(0, Math.min(g.seats, Math.floor(Number(d.n)) || 0)), s = n ? 'si' : 'no', antes = g.status !== 'pendiente';
+  const igual = antes && g.status === s && g.count === n;
+  if (igual) return suya(g);
+  if (Date.now() > LIMITE) return Object.assign(suya(g), { cerrado: true });
+  if (antes && d.v !== undefined && Math.abs((Number(d.v) || 0) - g.rt) > 5) return Object.assign(suya(g), { ya: true });
   hoja().getRange(g.fila, 5, 1, 3).setValues([[TEXTO[s], n, new Date()]]);
-  return { name: g.name, seats: g.seats, status: s, count: n };
+  SpreadsheetApp.flush();
+  return Object.assign(suya(busca(d.id)), { aviso: { nombre: g.name, texto: (antes ? 'Cambió su respuesta: ' : '') + (n ? (n === 1 ? 'viene 1' : 'vienen ' + n) + ' de ' + g.seats : 'no asistirá') } });
+}
+/** Bitácora de respuestas, de la más vieja a la más nueva. */
+function anotar(a) {
+  const libro = SpreadsheetApp.getActive();
+  let h = libro.getSheetByName('Avisos');
+  if (!h) { h = libro.insertSheet('Avisos'); h.getRange(1, 1, 1, 3).setValues([['Cuándo', 'Invitación', 'Qué pasó']]).setFontWeight('bold').setBackground('#90D5FF'); h.setFrozenRows(1); h.setColumnWidth(2, 240).setColumnWidth(3, 300); }
+  h.appendRow([new Date(), a.nombre, a.texto]);
 }
 const lugares = v => Math.max(1, Math.min(12, Math.floor(Number(v)) || 1));
 function crear(d) {

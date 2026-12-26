@@ -1,6 +1,7 @@
 <div id="novios" data-v hidden>
-<header id="n-head"><h1 class="sr">Nuestros invitados</h1><canvas class="etch" id="e-nov" data-box="15,0,360,74" aria-hidden="true"></canvas></header>
+<header id="n-head"><h1 class="sr">Nuestros invitados</h1><canvas class="etch" id="e-nov" data-box="15,118,360,74" aria-hidden="true"></canvas></header>
 <p class="paper" id="n-state" role="status">Cargando la lista…</p>
+<form id="n-key" hidden><label for="n-keyi">¿Eres Vladimir o Angie? Pega aquí el enlace privado</label><input id="n-keyi" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url"><button class="b">Abrir</button><p class="n bad" id="n-keyb" role="alert"></p></form>
 <div id="n-app" hidden>
 <div class="side">
 <section class="paper" id="n-sumup"><p id="n-total"></p><div id="n-bar" aria-hidden="true"><i class="si"></i><i class="no"></i></div><p class="n" id="n-left"></p></section>
@@ -10,6 +11,8 @@
 <div class="tabs" id="n-tabs" role="group" aria-label="Filtrar por respuesta"></div>
 <input type="search" id="n-q" placeholder="Buscar por nombre" aria-label="Buscar por nombre" autocomplete="off">
 <p class="n" id="n-empty"></p><div id="n-list"></div><p class="n" id="n-net" role="status"></p></section>
+<section class="paper" id="n-pub"><h3>Invitación para compartir</h3><p class="n">Cualquiera puede verla. No muestra el lugar ni permite confirmar.</p><button class="t" id="n-pubs" hidden>Compartir</button> <button class="t" id="n-pubc">Copiar enlace</button> <a class="t" id="n-pubv" target="_blank" rel="noopener">Verla</a></section>
+<section class="paper" id="n-bell" hidden><h3>Avisos en este dispositivo</h3><p class="n" id="n-bellt"></p><button class="b" id="n-bellb">Activar avisos</button> <button class="t" id="n-bellp" hidden>Enviar una prueba</button></section>
 <section class="paper" id="n-priv"><p>Este panel es solo para Vladimir y Angie. Quien tenga su enlace puede ver y cambiar la lista.</p><button class="t" id="n-send" hidden>Compartir con mi pareja</button> <button class="t" id="n-share">Copiar enlace del panel</button></section>
 </div>
 <p id="n-toast" role="status"></p>

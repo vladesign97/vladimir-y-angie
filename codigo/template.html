@@ -12,7 +12,7 @@
 *{box-sizing:border-box;margin:0}
 :root{--sky:#90D5FF;--ink:#0f4a72;--deep:#0b3a5b;--paper:url(PAPER);--glass:url(GLASSS);--sand:#d2c5b1;--u:min(100vw / 390,100vh / 780)}
 @supports(height:1dvh){:root{--u:min(100vw / 390,100dvh / 780)}}
-html,body{height:100%;overflow:hidden;background:var(--sand);color:var(--ink);-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#79c5ee;color:var(--ink);-webkit-tap-highlight-color:transparent}
 body{position:fixed;inset:0;font-family:Bellefair,Georgia,serif;font-size:calc(var(--u)*20);line-height:1.3;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;overscroll-behavior:none;touch-action:pinch-zoom}
 img{display:block;pointer-events:none;-webkit-user-drag:none}
 button,a{font:inherit;color:inherit;text-decoration:none;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
@@ -22,6 +22,10 @@ button,a{font:inherit;color:inherit;text-decoration:none;background:none;border:
 #beach{object-fit:cover}
 #ground,#sea,#fx{pointer-events:none}
 #sea{z-index:20}#fx{z-index:22}.stage.over{z-index:21;pointer-events:none}
+/* lo primero que se ve es agua en movimiento: un mar pequeño arranca antes que todo lo demás y cede el paso al completo */
+#agua{position:fixed;inset:0;z-index:26;overflow:hidden;pointer-events:none;background:#79c5ee}
+#agua canvas{position:absolute;inset:0;width:100%;height:100%}#esp{display:none}
+#agua.fuera{opacity:0;transition:opacity .7s ease-in-out}
 .closed .foot,.closed #e-ask,.closed #sound{display:none}
 .stage{position:fixed;left:50%;top:50%;width:calc(var(--u)*390);height:calc(var(--u)*780);transform:translate(-50%,-50%)}
 .scene{position:absolute;inset:0;display:none}
@@ -29,7 +33,8 @@ button,a{font:inherit;color:inherit;text-decoration:none;background:none;border:
 #props{position:absolute;inset:0;pointer-events:none}
 .sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .sr:focus-visible{width:auto;height:auto;clip-path:none;background:#fff;padding:8px 14px;z-index:9;left:20px;bottom:20px}
-.prop{position:absolute;left:0;top:0;filter:drop-shadow(calc(var(--u)*2) calc(var(--u)*3) calc(var(--u)*2) rgba(66,48,28,.55)) drop-shadow(calc(var(--u)*6) calc(var(--u)*9) calc(var(--u)*9) rgba(66,48,28,.28))}
+.prop,.psh{position:absolute;left:0;top:0;will-change:transform}
+.psh{filter:brightness(0) blur(calc(var(--u)*1.6))}.psh.far{filter:brightness(0) blur(calc(var(--u)*6))}
 .etch{position:absolute;pointer-events:none}
 .drift,.tilt{position:absolute;inset:0;pointer-events:none}
 .drift>*>*{pointer-events:auto}
@@ -91,11 +96,14 @@ button,a{font:inherit;color:inherit;text-decoration:none;background:none;border:
 #card{left:calc(var(--u)*9.5);top:calc(var(--u)*172);will-change:transform}
 
 /* 3. foto enterrada */
-.photo{position:absolute;left:calc(var(--u)*47);top:calc(var(--u)*158);width:calc(var(--u)*296);height:calc(var(--u)*456);padding:calc(var(--u)*17);transform:rotate(-3deg)}
+.photo{position:absolute;left:calc(var(--u)*21);top:calc(var(--u)*136);width:calc(var(--u)*348);height:calc(var(--u)*512);padding:calc(var(--u)*17);transform:rotate(-2deg)}
 .photo:before{content:"";position:absolute;inset:-4.39% -6.75%;background:url(FOTO) center/100% 100%}
-.photo i{display:block;position:relative;height:calc(var(--u)*300);border-radius:calc(var(--u)*2);background:url(COUPLE) 50% 50%/cover;box-shadow:inset 0 0 calc(var(--u)*2) rgba(0,0,0,.6);overflow:hidden}
-.photo i:after{content:"";position:absolute;inset:-20% -80%;background:linear-gradient(112deg,rgba(255,255,255,0) 40%,rgba(255,255,255,.20) 48%,rgba(255,255,255,.05) 54%,rgba(255,255,255,0) 60%);transform:translateX(calc(-34% + var(--g,0)*30%))}
-.photo p{position:absolute;left:calc(var(--u)*17);right:calc(var(--u)*17);top:calc(var(--u)*317);bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*7);text-align:center;font:400 calc(var(--u)*21)/1.1 Bellefair,serif;color:#0f4a72}
+.photo i{display:block;position:relative;height:calc(var(--u)*366);border-radius:calc(var(--u)*2);background:#d9cdb8;overflow:hidden}
+.photo i span{position:absolute;inset:0;background:50% 50%/cover;opacity:0;transform:scale(1.07);transition:opacity 2.4s cubic-bezier(.45,0,.35,1),transform 8.5s cubic-bezier(.2,.4,.4,1)}
+.photo i span.on{opacity:1;transform:none}.photo i span.was{opacity:1;transition:none}
+.photo i:before{content:"";position:absolute;inset:0;z-index:2;box-shadow:inset 0 0 calc(var(--u)*2) rgba(0,0,0,.6)}
+.photo i:after{content:"";position:absolute;z-index:2;inset:-20% -80%;background:linear-gradient(112deg,rgba(255,255,255,0) 40%,rgba(255,255,255,.20) 48%,rgba(255,255,255,.05) 54%,rgba(255,255,255,0) 60%);transform:translateX(calc(-34% + var(--g,0)*30%))}
+.photo p{position:absolute;left:calc(var(--u)*17);right:calc(var(--u)*17);top:calc(var(--u)*384);bottom:calc(var(--u)*2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*7);text-align:center;font:400 calc(var(--u)*21)/1.1 Bellefair,serif;color:#0f4a72}
 .photo .way{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*7)}
 .photo b{font:400 calc(var(--u)*40)/1.1 Ephesis,cursive;color:#145d93;white-space:nowrap}
 .photo .path{width:calc(var(--u)*76);height:calc(var(--u)*42);overflow:visible}
@@ -104,12 +112,13 @@ button,a{font:inherit;color:inherit;text-decoration:none;background:none;border:
 /* 4 y 5. tarjetas prensadas */
 .sheet{position:absolute;text-align:center;background:center/100% 100%}
 #pearl{position:absolute;left:0;top:0;width:calc(var(--u)*25);filter:drop-shadow(calc(var(--u)*1) calc(var(--u)*2) calc(var(--u)*1.500) rgba(60,44,26,.6))}
-.place{left:calc(var(--u)*3.5);top:calc(var(--u)*440);width:calc(var(--u)*383);height:calc(var(--u)*239);background-image:url(PLACE);display:flex;flex-direction:column;justify-content:center;padding-bottom:calc(var(--u)*16)}
+.place{left:calc(var(--u)*3.5);top:calc(var(--u)*440);width:calc(var(--u)*383);height:calc(var(--u)*239);background-image:url(PLACE);display:flex;flex-direction:column;justify-content:center;padding-bottom:calc(var(--u)*8)}
 .date{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;width:calc(var(--u)*290);margin:0 auto;font-size:calc(var(--u)*20);line-height:1.15}
 .date b{font-weight:400;font-size:calc(var(--u)*62);line-height:.86;color:#145d93;padding:0 calc(var(--u)*16)}
 .date span{border:solid rgba(20,93,147,.45);border-width:1px 0;padding:calc(var(--u)*7) 0 calc(var(--u)*4)}
 .where{font-size:calc(var(--u)*23.5);line-height:1.1;margin-top:calc(var(--u)*17);color:#145d93}
-.town{font-size:calc(var(--u)*17);line-height:1.2;color:#2a6a96;margin-top:calc(var(--u)*3)}
+.lugar{display:inline-block;margin-top:calc(var(--u)*8);font-size:calc(var(--u)*18.5);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.28em;text-decoration-color:rgba(15,74,114,.5)}
+.town{padding:0 calc(var(--u)*44);text-wrap:balance;font-size:calc(var(--u)*17);line-height:1.2;color:#2a6a96;margin-top:calc(var(--u)*3)}
 .pair{display:flex;justify-content:center;gap:calc(var(--u)*12)}
 .pair .btn{font-size:calc(var(--u)*18);padding-left:calc(var(--u)*16);padding-right:calc(var(--u)*16);min-height:calc(var(--u)*50)}
 .rsvp{left:calc(var(--u)*3.5);top:calc(var(--u)*174);width:calc(var(--u)*383);height:calc(var(--u)*512);background-image:url(RSVP)}
@@ -124,7 +133,7 @@ button,a{font:inherit;color:inherit;text-decoration:none;background:none;border:
 .shells button[aria-pressed=false] img{transform:scale(.8);opacity:.26;filter:grayscale(1)}
 .shells.few button{width:calc(var(--u)*88);height:calc(var(--u)*84)}.shells.few img{width:calc(var(--u)*80)}
 .shells.many{gap:calc(var(--u)*2)}.shells.many button{width:calc(var(--u)*46);height:calc(var(--u)*48)}.shells.many img{width:calc(var(--u)*42)}
-.btn:disabled,.link:disabled{opacity:.45;cursor:default}#fail{font-size:calc(var(--u)*17);line-height:1.2;color:#8a2f1d;margin-bottom:calc(var(--u)*12)}
+.btn:disabled,.link:disabled{opacity:.45;cursor:default}#hasta{margin-top:calc(var(--u)*5);font-size:calc(var(--u)*15.5);line-height:1.1;color:#4a7c9f}#hasta:empty{display:none}#fail{font-size:calc(var(--u)*17);line-height:1.2;color:#8a2f1d;margin-bottom:calc(var(--u)*12)}
 .count{font-size:calc(var(--u)*27);color:#145d93}
 .pane .btn+.btn{margin-top:calc(var(--u)*14)}
 .stack{width:100%;display:flex;flex-direction:column}
@@ -135,11 +144,16 @@ button,a{font:inherit;color:inherit;text-decoration:none;background:none;border:
 #sound[aria-pressed=false] .w{display:none}#sound[aria-pressed=true] .x{display:none}
 #turn{position:fixed;inset:0;z-index:40;display:none;place-items:center;align-content:center;gap:14px;text-align:center;font-size:24px;color:#3a2a18;background:var(--sand)}
 #turn svg{width:58px}
+/* iPhone: el dibujo ocupa toda la pantalla, también detrás de la hora y de la barra de Safari */
+html.full{height:var(--fh);overflow:hidden}html.full body{position:relative;inset:auto;height:var(--fh);overflow:hidden}html.full :is(#beach,#ground,#sea,#fx,#agua,.stage){position:absolute}html.full #sound{position:absolute;top:calc(var(--oy) + 12px)}
 @media(orientation:landscape) and (max-height:480px) and (pointer:coarse){#turn{display:grid}}
 /*PANELCSS*/
 </style>
 </head>
 <body>
+<div data-v id="agua" aria-hidden="true"><canvas></canvas></div>
+<script data-v>/*AGUA*/</script>
+<img data-v id="esp" src="ESPUMA" alt="">
 <img data-v id="beach" src="SAND" alt="">
 <canvas data-v id="ground" aria-hidden="true"></canvas>
 <main data-v class="stage">
@@ -169,8 +183,8 @@ button,a{font:inherit;color:inherit;text-decoration:none;background:none;border:
  </section>
 
  <section class="scene" id="s3" aria-label="Foto de los novios">
-  <div class="drift"><div class="tilt"><div class="photo" id="photo"><i role="img" aria-label="Vladimir y Angie abrazados en la playa de San Juan del Sur al atardecer."></i><p><span>Sé parte de nuestro</span><span class="way"><b>De aquí</b><svg class="path" viewBox="0 0 84 46" aria-hidden="true"><g style="--n:0"><path transform="translate(9.0 11.0) rotate(66) scale(-0.92 .92)" fill="#2f86bd" d="M0 5.6C-1.7 5.6-2.1 3.9-1.7 2.4-1.4 1-2.3-.2-2.4-1.9-2.5-3.700-1.400-4.700 0-4.600 1.500-4.500 2.200-3.300 2-1.700 1.900-.2 1.500.8 1.600 2.300 1.700 4 1.500 5.600 0 5.600ZM-1.900-5.200a.75.75 0 1 0 .01 0M-.4-5.900a.6.6 0 1 0 .01 0M.8-5.700a.5.5 0 1 0 .01 0M1.800-5.100a.45.45 0 1 0 .01 0"/><path transform="translate(14.0 28.0) rotate(66) scale(-0.76 .76)" fill="#6db9ea" d="M0 5.6C-1.7 5.6-2.1 3.9-1.7 2.4-1.4 1-2.3-.2-2.4-1.9-2.5-3.700-1.400-4.700 0-4.600 1.500-4.500 2.200-3.300 2-1.700 1.900-.2 1.500.8 1.600 2.300 1.700 4 1.500 5.600 0 5.600ZM-1.900-5.200a.75.75 0 1 0 .01 0M-.4-5.900a.6.6 0 1 0 .01 0M.8-5.700a.5.5 0 1 0 .01 0M1.800-5.100a.45.45 0 1 0 .01 0"/></g><g style="--n:1"><path transform="translate(22.2 16.9) rotate(71) scale(0.92 .92)" fill="#2f86bd" d="M0 5.6C-1.7 5.6-2.1 3.9-1.7 2.4-1.4 1-2.3-.2-2.4-1.9-2.5-3.700-1.400-4.700 0-4.600 1.500-4.500 2.200-3.300 2-1.700 1.900-.2 1.500.8 1.600 2.300 1.700 4 1.500 5.600 0 5.600ZM-1.900-5.200a.75.75 0 1 0 .01 0M-.4-5.900a.6.6 0 1 0 .01 0M.8-5.700a.5.5 0 1 0 .01 0M1.800-5.100a.45.45 0 1 0 .01 0"/><path transform="translate(27.2 32.9) rotate(71) scale(0.76 .76)" fill="#6db9ea" d="M0 5.6C-1.7 5.6-2.1 3.9-1.7 2.4-1.4 1-2.3-.2-2.4-1.9-2.5-3.700-1.400-4.700 0-4.600 1.500-4.500 2.200-3.300 2-1.700 1.900-.2 1.500.8 1.600 2.300 1.700 4 1.500 5.600 0 5.600ZM-1.900-5.200a.75.75 0 1 0 .01 0M-.4-5.900a.6.6 0 1 0 .01 0M.8-5.700a.5.5 0 1 0 .01 0M1.800-5.100a.45.45 0 1 0 .01 0"/></g><g style="--n:2"><path transform="translate(35.4 4.3) rotate(83) scale(-0.92 .92)" fill="#2f86bd" d="M0 5.6C-1.7 5.6-2.1 3.9-1.7 2.4-1.4 1-2.3-.2-2.4-1.9-2.5-3.700-1.400-4.700 0-4.600 1.500-4.500 2.200-3.300 2-1.700 1.900-.2 1.500.8 1.600 2.300 1.700 4 1.500 5.600 0 5.600ZM-1.900-5.200a.75.75 0 1 0 .01 0M-.4-5.900a.6.6 0 1 0 .01 0M.8-5.700a.5.5 0 1 0 .01 0M1.800-5.100a.45.45 0 1 0 .01 0"/><path transform="translate(40.4 21.3) rotate(83) scale(-0.76 .76)" fill="#6db9ea" d="M0 5.6C-1.7 5.6-2.1 3.9-1.7 2.4-1.4 1-2.3-.2-2.4-1.9-2.5-3.700-1.400-4.700 0-4.600 1.500-4.500 2.200-3.300 2-1.700 1.900-.2 1.500.8 1.600 2.300 1.700 4 1.500 5.600 0 5.600ZM-1.900-5.200a.75.75 0 1 0 .01 0M-.4-5.900a.6.6 0 1 0 .01 0M.8-5.700a.5.5 0 1 0 .01 0M1.800-5.100a.45.45 0 1 0 .01 0"/></g><g style="--n:3"><path transform="translate(48.6 14.3) rotate(97) scale(0.92 .92)" fill="#2f86bd" d="M0 5.6C-1.7 5.6-2.1 3.9-1.7 2.4-1.4 1-2.3-.2-2.4-1.9-2.5-3.700-1.400-4.700 0-4.600 1.500-4.500 2.200-3.300 2-1.700 1.900-.2 1.500.8 1.600 2.300 1.700 4 1.500 5.600 0 5.600ZM-1.900-5.200a.75.75 0 1 0 .01 0M-.4-5.900a.6.6 0 1 0 .01 0M.8-5.700a.5.5 0 1 0 .01 0M1.800-5.100a.45.45 0 1 0 .01 0"/><path transform="translate(53.6 30.3) rotate(97) scale(0.76 .76)" fill="#6db9ea" d="M0 5.6C-1.7 5.6-2.1 3.9-1.7 2.4-1.4 1-2.3-.2-2.4-1.9-2.5-3.700-1.400-4.700 0-4.600 1.500-4.500 2.200-3.300 2-1.700 1.900-.2 1.500.8 1.600 2.300 1.700 4 1.500 5.600 0 5.600ZM-1.900-5.200a.75.75 0 1 0 .01 0M-.4-5.900a.6.6 0 1 0 .01 0M.8-5.700a.5.5 0 1 0 .01 0M1.800-5.100a.45.45 0 1 0 .01 0"/></g><g style="--n:4"><path transform="translate(61.8 6.9) rotate(109) scale(-0.92 .92)" fill="#2f86bd" d="M0 5.6C-1.7 5.6-2.1 3.9-1.7 2.4-1.4 1-2.3-.2-2.4-1.9-2.5-3.700-1.400-4.700 0-4.600 1.500-4.500 2.200-3.300 2-1.700 1.900-.2 1.500.8 1.600 2.300 1.700 4 1.500 5.600 0 5.600ZM-1.900-5.200a.75.75 0 1 0 .01 0M-.4-5.900a.6.6 0 1 0 .01 0M.8-5.700a.5.5 0 1 0 .01 0M1.800-5.100a.45.45 0 1 0 .01 0"/><path transform="translate(66.8 23.9) rotate(109) scale(-0.76 .76)" fill="#6db9ea" d="M0 5.6C-1.7 5.6-2.1 3.9-1.7 2.4-1.4 1-2.3-.2-2.4-1.9-2.5-3.700-1.400-4.700 0-4.600 1.500-4.500 2.200-3.300 2-1.700 1.900-.2 1.500.8 1.600 2.300 1.700 4 1.500 5.600 0 5.600ZM-1.900-5.200a.75.75 0 1 0 .01 0M-.4-5.900a.6.6 0 1 0 .01 0M.8-5.700a.5.5 0 1 0 .01 0M1.800-5.100a.45.45 0 1 0 .01 0"/></g><g style="--n:5"><path transform="translate(75.0 21.0) rotate(114) scale(0.92 .92)" fill="#2f86bd" d="M0 5.6C-1.7 5.6-2.1 3.9-1.7 2.4-1.4 1-2.3-.2-2.4-1.9-2.5-3.700-1.400-4.700 0-4.600 1.500-4.500 2.200-3.300 2-1.700 1.900-.2 1.500.8 1.600 2.300 1.700 4 1.500 5.600 0 5.600ZM-1.900-5.200a.75.75 0 1 0 .01 0M-.4-5.900a.6.6 0 1 0 .01 0M.8-5.700a.5.5 0 1 0 .01 0M1.800-5.100a.45.45 0 1 0 .01 0"/><path transform="translate(80.0 37.0) rotate(114) scale(0.76 .76)" fill="#6db9ea" d="M0 5.6C-1.7 5.6-2.1 3.9-1.7 2.4-1.4 1-2.3-.2-2.4-1.9-2.5-3.700-1.400-4.700 0-4.600 1.500-4.500 2.200-3.300 2-1.700 1.900-.2 1.500.8 1.600 2.300 1.700 4 1.500 5.600 0 5.600ZM-1.900-5.200a.75.75 0 1 0 .01 0M-.4-5.900a.6.6 0 1 0 .01 0M.8-5.700a.5.5 0 1 0 .01 0M1.800-5.100a.45.45 0 1 0 .01 0"/></g></svg><b>a allá</b></span></p></div></div></div>
-  <canvas class="etch" id="e-sweep" data-box="25,636,340,122"></canvas>
+  <div class="drift"><div class="tilt"><div class="photo" id="photo"><i role="img" aria-label="Vladimir y Angie en la playa."></i><p><span>Sé parte de nuestro</span><span class="way"><b>De aquí</b><svg class="path" viewBox="0 0 84 46" aria-hidden="true"><g style="--n:0"><path transform="translate(9.0 11.0) rotate(66) scale(-0.92 .92)" fill="#2f86bd" d="M0 5.6C-1.7 5.6-2.1 3.9-1.7 2.4-1.4 1-2.3-.2-2.4-1.9-2.5-3.700-1.400-4.700 0-4.600 1.500-4.500 2.200-3.300 2-1.700 1.900-.2 1.500.8 1.600 2.300 1.700 4 1.500 5.600 0 5.600ZM-1.900-5.200a.75.75 0 1 0 .01 0M-.4-5.900a.6.6 0 1 0 .01 0M.8-5.700a.5.5 0 1 0 .01 0M1.800-5.100a.45.45 0 1 0 .01 0"/><path transform="translate(14.0 28.0) rotate(66) scale(-0.76 .76)" fill="#6db9ea" d="M0 5.6C-1.7 5.6-2.1 3.9-1.7 2.4-1.4 1-2.3-.2-2.4-1.9-2.5-3.700-1.400-4.700 0-4.600 1.500-4.500 2.200-3.300 2-1.700 1.900-.2 1.500.8 1.600 2.300 1.700 4 1.500 5.600 0 5.600ZM-1.900-5.200a.75.75 0 1 0 .01 0M-.4-5.900a.6.6 0 1 0 .01 0M.8-5.700a.5.5 0 1 0 .01 0M1.800-5.100a.45.45 0 1 0 .01 0"/></g><g style="--n:1"><path transform="translate(22.2 16.9) rotate(71) scale(0.92 .92)" fill="#2f86bd" d="M0 5.6C-1.7 5.6-2.1 3.9-1.7 2.4-1.4 1-2.3-.2-2.4-1.9-2.5-3.700-1.400-4.700 0-4.600 1.500-4.500 2.200-3.300 2-1.700 1.900-.2 1.500.8 1.600 2.300 1.700 4 1.500 5.600 0 5.600ZM-1.900-5.200a.75.75 0 1 0 .01 0M-.4-5.900a.6.6 0 1 0 .01 0M.8-5.700a.5.5 0 1 0 .01 0M1.800-5.100a.45.45 0 1 0 .01 0"/><path transform="translate(27.2 32.9) rotate(71) scale(0.76 .76)" fill="#6db9ea" d="M0 5.6C-1.7 5.6-2.1 3.9-1.7 2.4-1.4 1-2.3-.2-2.4-1.9-2.5-3.700-1.400-4.700 0-4.600 1.500-4.500 2.200-3.300 2-1.700 1.900-.2 1.500.8 1.600 2.300 1.700 4 1.500 5.600 0 5.600ZM-1.900-5.200a.75.75 0 1 0 .01 0M-.4-5.900a.6.6 0 1 0 .01 0M.8-5.700a.5.5 0 1 0 .01 0M1.800-5.100a.45.45 0 1 0 .01 0"/></g><g style="--n:2"><path transform="translate(35.4 4.3) rotate(83) scale(-0.92 .92)" fill="#2f86bd" d="M0 5.6C-1.7 5.6-2.1 3.9-1.7 2.4-1.4 1-2.3-.2-2.4-1.9-2.5-3.700-1.400-4.700 0-4.600 1.500-4.500 2.200-3.300 2-1.700 1.900-.2 1.500.8 1.600 2.300 1.700 4 1.500 5.600 0 5.600ZM-1.900-5.200a.75.75 0 1 0 .01 0M-.4-5.900a.6.6 0 1 0 .01 0M.8-5.700a.5.5 0 1 0 .01 0M1.800-5.100a.45.45 0 1 0 .01 0"/><path transform="translate(40.4 21.3) rotate(83) scale(-0.76 .76)" fill="#6db9ea" d="M0 5.6C-1.7 5.6-2.1 3.9-1.7 2.4-1.4 1-2.3-.2-2.4-1.9-2.5-3.700-1.400-4.700 0-4.600 1.500-4.500 2.200-3.300 2-1.700 1.900-.2 1.500.8 1.600 2.300 1.700 4 1.500 5.600 0 5.600ZM-1.900-5.200a.75.75 0 1 0 .01 0M-.4-5.900a.6.6 0 1 0 .01 0M.8-5.700a.5.5 0 1 0 .01 0M1.800-5.100a.45.45 0 1 0 .01 0"/></g><g style="--n:3"><path transform="translate(48.6 14.3) rotate(97) scale(0.92 .92)" fill="#2f86bd" d="M0 5.6C-1.7 5.6-2.1 3.9-1.7 2.4-1.4 1-2.3-.2-2.4-1.9-2.5-3.700-1.400-4.700 0-4.600 1.500-4.500 2.200-3.300 2-1.700 1.900-.2 1.500.8 1.600 2.300 1.700 4 1.500 5.600 0 5.600ZM-1.900-5.200a.75.75 0 1 0 .01 0M-.4-5.900a.6.6 0 1 0 .01 0M.8-5.700a.5.5 0 1 0 .01 0M1.800-5.100a.45.45 0 1 0 .01 0"/><path transform="translate(53.6 30.3) rotate(97) scale(0.76 .76)" fill="#6db9ea" d="M0 5.6C-1.7 5.6-2.1 3.9-1.7 2.4-1.4 1-2.3-.2-2.4-1.9-2.5-3.700-1.400-4.700 0-4.600 1.500-4.500 2.200-3.300 2-1.700 1.900-.2 1.500.8 1.600 2.300 1.700 4 1.500 5.600 0 5.600ZM-1.900-5.200a.75.75 0 1 0 .01 0M-.4-5.900a.6.6 0 1 0 .01 0M.8-5.700a.5.5 0 1 0 .01 0M1.800-5.100a.45.45 0 1 0 .01 0"/></g><g style="--n:4"><path transform="translate(61.8 6.9) rotate(109) scale(-0.92 .92)" fill="#2f86bd" d="M0 5.6C-1.7 5.6-2.1 3.9-1.7 2.4-1.4 1-2.3-.2-2.4-1.9-2.5-3.700-1.400-4.700 0-4.600 1.500-4.500 2.200-3.300 2-1.700 1.900-.2 1.500.8 1.600 2.300 1.700 4 1.500 5.600 0 5.600ZM-1.900-5.200a.75.75 0 1 0 .01 0M-.4-5.900a.6.6 0 1 0 .01 0M.8-5.700a.5.5 0 1 0 .01 0M1.800-5.100a.45.45 0 1 0 .01 0"/><path transform="translate(66.8 23.9) rotate(109) scale(-0.76 .76)" fill="#6db9ea" d="M0 5.6C-1.7 5.6-2.1 3.9-1.7 2.4-1.4 1-2.3-.2-2.4-1.9-2.5-3.700-1.400-4.700 0-4.600 1.500-4.500 2.200-3.300 2-1.700 1.900-.2 1.500.8 1.600 2.300 1.700 4 1.500 5.600 0 5.600ZM-1.900-5.200a.75.75 0 1 0 .01 0M-.4-5.900a.6.6 0 1 0 .01 0M.8-5.700a.5.5 0 1 0 .01 0M1.800-5.100a.45.45 0 1 0 .01 0"/></g><g style="--n:5"><path transform="translate(75.0 21.0) rotate(114) scale(0.92 .92)" fill="#2f86bd" d="M0 5.6C-1.7 5.6-2.1 3.9-1.7 2.4-1.4 1-2.3-.2-2.4-1.9-2.5-3.700-1.400-4.700 0-4.600 1.500-4.500 2.200-3.300 2-1.700 1.900-.2 1.500.8 1.600 2.300 1.700 4 1.500 5.600 0 5.600ZM-1.900-5.200a.75.75 0 1 0 .01 0M-.4-5.900a.6.6 0 1 0 .01 0M.8-5.700a.5.5 0 1 0 .01 0M1.800-5.100a.45.45 0 1 0 .01 0"/><path transform="translate(80.0 37.0) rotate(114) scale(0.76 .76)" fill="#6db9ea" d="M0 5.6C-1.7 5.6-2.1 3.9-1.7 2.4-1.4 1-2.3-.2-2.4-1.9-2.5-3.700-1.400-4.700 0-4.600 1.500-4.500 2.200-3.300 2-1.700 1.900-.2 1.500.8 1.600 2.300 1.700 4 1.500 5.600 0 5.600ZM-1.900-5.200a.75.75 0 1 0 .01 0M-.4-5.900a.6.6 0 1 0 .01 0M.8-5.700a.5.5 0 1 0 .01 0M1.800-5.100a.45.45 0 1 0 .01 0"/></g></svg><b>a allá</b></span></p></div></div></div>
+  <canvas class="etch" id="e-sweep" data-box="25,668,340,104"></canvas>
   <button class="sr" id="sweep">Descubrir la foto</button>
   <div class="foot" id="f3"><button class="btn" data-next="4">Ver fecha y lugar</button></div>
  </section>
@@ -191,34 +205,34 @@ button,a{font:inherit;color:inherit;text-decoration:none;background:none;border:
   <div class="drift"><div class="tilt"><div class="sheet place">
    <div class="date ink" role="text" aria-label="Sábado 13 de marzo de 2027, 4:30 de la tarde"><span>Sábado</span><b>13</b><span>4:30 p. m.</span></div>
    <p class="ink" style="font-size:calc(var(--u)*20);line-height:1.1;margin-top:calc(var(--u)*3)" aria-hidden="true">marzo de 2027</p>
-   <p class="where ink">Restaurante El Buen Gusto</p>
-   <p class="town ink">San Juan Del Sur</p>
+   <p class="where ink"></p>
+   <p class="town ink"></p>
   </div></div></div>
-  <div class="foot" id="f4"><div class="pair"><a class="btn sm" target="_blank" rel="noopener" href="https://maps.app.goo.gl/oXCJeoxFySzuz3r26">Abrir en el mapa</a><button class="btn sm" data-next="5">Confirmar asistencia</button></div></div>
+  <div class="foot" id="f4"><div class="pair" id="f4g"><a class="btn sm lugar-b" target="_blank" rel="noopener" hidden>Abrir en el mapa</a><button class="btn sm" id="door" data-next="5">Confirmar asistencia</button></div><div id="f4p" hidden><button class="btn share">Compartir invitación</button><br><button class="link" data-next="1">Ver desde el inicio</button></div></div>
  </section>
 
  <section class="scene" id="s5" aria-label="Confirmación de asistencia">
-  <canvas class="etch" id="e-ask" data-box="15,104,360,80"></canvas>
+  <canvas class="etch" id="e-ask" data-box="15,88,360,92"></canvas>
   <div class="drift"><div class="tilt"><div class="sheet rsvp">
    <div class="pane" id="p1">
     <h2 class="guest ink" id="guest"></h2>
     <p id="valid" class="ink"></p>
     <div class="shells" id="shells" role="group" aria-label="Lugares reservados"></div>
     <p class="count ink" id="count" aria-live="polite"></p>
-    <div><p id="fail" class="ink" role="alert" hidden>No se pudo enviar. Revisa tu conexión y toca otra vez.</p><button class="btn" id="yes">Confirmar asistencia</button><br><button class="link" id="no" style="margin-top:calc(var(--u)*6)">No podremos asistir</button></div>
+    <div><p id="fail" class="ink" role="alert" hidden>No se pudo enviar. Revisa tu conexión y toca otra vez.</p><button class="btn" id="yes">Confirmar asistencia</button><br><button class="link" id="no" style="margin-top:calc(var(--u)*6)">No podremos asistir</button><p id="hasta"></p></div>
    </div>
    <div class="pane" id="p2" style="justify-content:center;gap:calc(var(--u)*20)" hidden>
     <h2 class="guest ink" id="sum"></h2>
     <p class="ink" id="how" role="status" style="font-size:calc(var(--u)*23)"></p>
-    <div id="when" hidden><div class="date ink" role="text" aria-label="Sábado 13 de marzo de 2027, 4:30 de la tarde"><span>Sábado</span><b>13</b><span>4:30 p. m.</span></div><p class="ink month" aria-hidden="true">marzo de 2027</p><p class="where ink">Restaurante El Buen Gusto</p><p class="town ink">San Juan Del Sur</p></div>
+    <div id="when" hidden><div class="date ink" role="text" aria-label="Sábado 13 de marzo de 2027, 4:30 de la tarde"><span>Sábado</span><b>13</b><span>4:30 p. m.</span></div><p class="ink month" aria-hidden="true">marzo de 2027</p><p class="where ink"></p><p class="town ink"></p><a class="lugar ink" target="_blank" rel="noopener" hidden>Abrir en el mapa</a></div>
    </div>
    <div class="pane" id="p0" style="justify-content:space-evenly" hidden>
-    <h2 class="guest ink" id="no-t">Un lugar con tu nombre</h2>
-    <p class="ink" id="ask" style="font-size:calc(var(--u)*22)">Esta invitación es personal: cada familia recibe su propio enlace. Pídenos el tuyo y te lo enviamos.</p>
-    <a class="btn" id="need" target="_blank" rel="noopener">Pedir mi enlace</a>
+    <h2 class="guest ink" id="no-t"></h2>
+    <p class="ink" id="ask" style="font-size:calc(var(--u)*22)"></p>
+    <a class="btn" id="need" target="_blank" rel="noopener">Escribir a los novios</a>
    </div>
   </div></div></div>
-  <div class="foot" id="f5" style="top:calc(var(--u)*704)"><button class="link" data-next="4">Ver fecha y lugar</button><button class="link" data-next="1">Ver desde el inicio</button></div>
+  <div class="foot" id="f5" style="top:calc(var(--u)*704)"><div id="f5a"><button class="link" data-next="4">Ver fecha y lugar</button><button class="link" data-next="1">Ver desde el inicio</button></div><div id="f5b" hidden><button class="link share">Compartir con un amigo</button><button class="link" id="redo">Cambiar respuesta</button></div><div id="f5c" hidden><button class="link" id="keep">Dejarla como estaba</button></div></div>
  </section>
 </main>
 <canvas data-v id="sea" aria-hidden="true"></canvas>

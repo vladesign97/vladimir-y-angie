@@ -63,14 +63,31 @@ async function panel(){document.body.classList.add('nv');$('#novios').hidden=fal
   upd();D.replaceChildren(f)}
 
  /* ---- sincronización con la hoja de Google ---- */
- const off=t=>{if(D.open)D.close();$('#n-app').hidden=true;$('#n-state').hidden=false;$('#n-state').textContent=t},locked=()=>{off('Este panel es solo para Vladimir y Angie. Ábranlo con su enlace privado.');K=null};
+ const off=t=>{$('#n-key').hidden=true;if(D.open)D.close();$('#n-app').hidden=true;$('#n-state').hidden=false;$('#n-state').textContent=t},locked=()=>{off('Este panel es solo para Vladimir y Angie. Ábranlo con su enlace privado.');$('#n-key').hidden=false;K=null};
  const net=(t,bad)=>{const m=$('#n-net');if(m.textContent!=t)m.textContent=t;m.classList.toggle('bad',!!bad)};
- let loading=false;async function load(){if(!K)return locked();if(work||loading||document.hidden)return;loading=true;const v=ver;try{const r=await api({a:'list',k:K},25000);if(v!=ver)return;const before=rows;rows=new Map(r.list.map(g=>[g.id,g]));$('#n-state').hidden=true;$('#n-app').hidden=false;draw();
-   if(seen)for(const g of rows.values()){const b=before.get(g.id);if(b&&b.status=='pendiente'&&g.status!='pendiente'){toast(`${g.name}: ${answer(g).toLowerCase()}`);$(`#n-list [data-id="${g.id}"]`)?.classList.add('new');tide?.()}}seen=true;
+ let loading=false;async function load(){if(!K)return locked();if(work||loading||document.hidden)return;loading=true;const v=ver;try{const r=await api({a:'list',k:K},25000);if(v!=ver)return;const before=rows;rows=new Map(r.list.map(g=>[g.id,g]));$('#n-state').hidden=$('#n-key').hidden=true;$('#n-app').hidden=false;draw();if(!seen)bell();
+   if(seen)for(const g of rows.values()){const b=before.get(g.id);if(b&&g.status!='pendiente'&&(b.status!=g.status||b.count!=g.count)){toast(`${g.name}: ${b.status=='pendiente'?'':'cambió, '}${answer(g).toLowerCase()}`);$(`#n-list [data-id="${g.id}"]`)?.classList.add('new');tide?.()}}seen=true;
    if(S?.id&&!S.busy){const g=rows.get(S.id);if(!g){D.close();toast('Esa invitación se eliminó desde otro dispositivo.')}else if(!S.ready&&!S.ask&&!S.hold&&S.k!=JSON.stringify(g)&&S.name==JSON.parse(S.k).name&&S.seats==JSON.parse(S.k).seats&&!S.touched)edit(g.id)}
    net('Sincronizado con la hoja de Google')}
   catch(e){if(e.message=='llave')return locked();if(seen)net('Sin conexión. La lista se actualiza sola al volver.',true);else off('La lista no cargó. Revisa tu conexión; se vuelve a intentar sola.')}finally{loading=false}}
+ $('#n-key').onsubmit=e=>{e.preventDefault();const k=keyOf($('#n-keyi').value.trim());$('#n-keyb').textContent=k?'':'Ese no es el enlace del panel. Debe terminar en #k= y una clave larga.';if(!k)return;K=k;store.set(k);$('#n-keyi').value='';$('#n-key').hidden=true;$('#n-state').textContent='Cargando la lista…';load()};
+
+ /* ---- avisos al teléfono: solo si la hoja los tiene activados ---- */
+ async function bell(){let pub,demo;try{({pub,demo}=await api({a:'avisos',k:K}))}catch(e){return}if(!pub)return;
+  const box=$('#n-bell'),T=$('#n-bellt'),A=$('#n-bellb'),P=$('#n-bellp'),ios=/iPhone|iPad/.test(navigator.userAgent)||/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1,app=navigator.standalone||matchMedia('(display-mode: standalone)').matches,can='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+  const say=(t,a,p)=>{T.textContent=t;A.hidden=!a;A.textContent=a||'';P.hidden=!p;box.hidden=false},raw=Uint8Array.from(atob(pub.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt());
+  if(!can){if(!ios)return;if(app)return say('Este iPhone necesita iOS 16.4 o más reciente para recibir avisos.');say('En el iPhone, los avisos llegan cuando el panel está en la pantalla de inicio.','Ver cómo');
+   A.onclick=()=>{history.replaceState(null,'','#k='+K);say('En Safari, toca Compartir y luego «Agregar a inicio». Abre el panel desde ese ícono y activa los avisos ahí. Si pide el enlace privado, pégalo.')};return}
+  let reg,sub;const OFF='Reciban una notificación cada vez que alguien responda.',ON='Activados. Cada respuesta llega como notificación a este dispositivo.',NO='Las notificaciones están bloqueadas para este sitio. Se permiten en los ajustes del dispositivo.';
+  const same=s=>{const k=new Uint8Array(s.options?.applicationServerKey||raw);return k.length==raw.length&&k.every((b,i)=>b==raw[i])},paint=()=>Notification.permission=='denied'?say(NO):sub?say(ON,'Desactivar avisos',true):say(OFF,'Activar avisos');
+  if(!demo)try{await(await caches.open('va-avisos')).put('datos',new Response(JSON.stringify({api:API,k:K})));reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;sub=await reg.pushManager.getSubscription();if(sub&&(!same(sub)||Notification.permission!='granted')){await sub.unsubscribe();sub=null}if(sub)await api({a:'sus',k:K,s:sub.endpoint})}catch(e){if(!reg)return}
+  paint();
+  A.onclick=async()=>{if(demo)return toast('En la vista de revisión no salen avisos. Funcionan al publicar.');
+   // el permiso se pide en el mismo toque: el iPhone lo rechaza si antes hay una espera
+   const ask=sub?null:Notification.requestPermission();A.disabled=true;try{if(sub){const s=sub.endpoint;await sub.unsubscribe();sub=null;api({a:'des',k:K,s}).catch(()=>{})}else if(await ask=='granted'){const s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:raw});try{await api({a:'sus',k:K,s:s.endpoint},25000);sub=s}catch(e){await s.unsubscribe();throw e}}}catch(e){toast('No se pudieron activar los avisos. Inténtalo otra vez.')}A.disabled=false;paint()};
+  P.onclick=async()=>{P.disabled=true;try{const r=await api({a:'prueba',k:K,s:sub.endpoint},25000);toast(r.ok?'Prueba enviada. Llega en unos segundos.':'El servicio de avisos no la aceptó. Desactívalos y actívalos otra vez.')}catch(e){toast('No se pudo enviar la prueba. Revisa tu conexión.')}P.disabled=false}}
  $('#n-add').onclick=add;$('#n-q').oninput=draw;const mine=()=>location.href.split(/[?#]/)[0]+'#k='+K;if(navigator.share){$('#n-send').hidden=false;$('#n-send').onclick=()=>navigator.share({title:'Panel de invitados',text:'Nuestro panel de invitados. Es privado: solo para nosotros dos.',url:mine()}).catch(()=>{})}
+ const openURL=BASE.slice(0,-1);$('#n-pubv').href=window.PUBURL||openURL;$('#n-pubc').onclick=e=>copy(e.currentTarget,openURL);if(navigator.share){$('#n-pubs').hidden=false;$('#n-pubs').onclick=()=>navigator.share({title:'Vladimir & Angie: nos casamos',text:'Vladimir y Angie se casan. Mira su invitación:',url:openURL}).catch(()=>{})}
  $('#n-share').onclick=e=>copy(e.currentTarget,mine());
  addEventListener('hashchange',()=>{const k=keyOf(location.hash);if(k){K=k;store.set(k);history.replaceState(null,'',location.pathname);load()}});
  document.addEventListener('visibilitychange',load);addEventListener('online',load);setInterval(load,10000);load()}

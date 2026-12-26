@@ -740,7 +740,7 @@ function nudge(){if(!calm&&G&&!done&&G.seats>1)$$('#shells img').forEach((m,i)=>
 let sending=false;
 async function answer(yes){const n=yes?coming.filter(Boolean).length:0,b=$(yes?'#yes':'#no'),t=b.textContent;if(sending||yes&&!n)return;sending=true;b.textContent='Enviando…';$('#yes').disabled=$('#no').disabled=true;$('#fail').hidden=true;let r;
  try{r=await api({a:'resp',id:G.hash,n},25000)}catch(e){$('#fail').hidden=false}sending=false;b.textContent=t;$('#no').disabled=false;people();if(!r)return;if(r.gone){dead=true;G=null;return setup()}
- done=r.status;buzz(12);thanks();anim($('#e-ask'),[{opacity:1},{opacity:0}],{duration:500}).then(()=>{HINT[5]();$('#e-ask').getAnimations().forEach(a=>a.cancel())});$('#f5').classList.remove('show');turn('#p1','#p2')}
+ done=r.status;buzz(12);thanks();anim($('#e-ask'),[{opacity:1},{opacity:0}],{duration:500}).then(()=>{HINT[5]();$('#e-ask').getAnimations().forEach(a=>a.cancel())});$('#f5').classList.remove('show');setTimeout(()=>{if(done)$('#f5').hidden=true},700);turn('#p1','#p2')}
 $('#yes').onclick=()=>answer(true);$('#no').onclick=()=>answer(false);
 function thanks(){const y=done=='si';$('#sum').textContent=y?'¡Gracias!':'Gracias por avisarnos';fit($('#sum'),y?66:47,275,30);$('#how').textContent=y?`${plural?'Su':'Tu'} asistencia queda confirmada.`:plural?'Los vamos a extrañar.':'Te vamos a extrañar.'}
 async function turn(a,b){const A=$(a),B=$(b);await anim(A,[{opacity:1,transform:'none'},{opacity:0,transform:`translateY(${-8*U}px)`}],{duration:220});A.hidden=true;B.hidden=false;A.getAnimations().forEach(x=>x.cancel());B.animate([{opacity:0,transform:`translateY(${10*U}px)`},{opacity:1,transform:'none'}],{duration:calm?1:420,easing:'cubic-bezier(.2,.8,.3,1)'})}

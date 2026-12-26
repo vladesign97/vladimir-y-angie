@@ -13,7 +13,7 @@ for base,pre in (('site',''),('codigo','codigo/')):
             if f[0]!='.':local[pre+os.path.relpath(p,base)]=open(p,'rb').read()
 tree={x['path']:x['sha'] for x in json.loads(get(f'https://api.github.com/repos/{REPO}/git/trees/main?recursive=1'))['tree'] if x['type']=='blob'}
 bad=[f'GitHub distinto: {p}' if p in tree else f'Falta en GitHub: {p}' for p,b in local.items() if tree.get(p)!=sha(b)]
-bad+=[f'Sobra en GitHub: {p}' for p in tree if p not in local and p!='README.md']
+bad+=[f'Sobra en GitHub: {p}' for p in tree if p not in local and p not in('README.md','.nojekyll')]
 def web(p):
     try:return None if get(WEB+p+f'?{time.time()}')==local[p] else f'Web distinta: {p}'
     except Exception as e:return f'Web: {p} {e}'

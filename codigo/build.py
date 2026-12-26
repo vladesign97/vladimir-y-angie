@@ -3,10 +3,10 @@ import base64,subprocess,os,shutil,json
 for d in ('dist','site/a','site/panel'):os.makedirs(d,exist_ok=True)
 R=lambda p:open(p,encoding='utf-8').read()
 chars=''.join(chr(c) for c in range(32,127))+'áéíóúñÁÉÍÓÚÑüÜ¡¿−…'
-FONTS=(('Allura-Regular','Allura',400),('Bellefair','Bellefair',400),('Kalam700','KalamSand',700))
+FONTS=(('Ephesis-Regular','Ephesis',400),('Bellefair','Bellefair',400),('Kalam700','KalamSand',700))
 for f,_,_ in FONTS:subprocess.run(['python3','-m','fontTools.subset',f'fonts/{f}.ttf',f'--text={chars}','--flavor=woff2',"--layout-features=*",f'--output-file=fonts/{f}.woff2'],check=True)
 IMG=dict(SAND='sand',SHELL='shell',STAR='star',GLASS='glass',BACK='env-back',FRONT='env-front',FLAPIN='flap-in',FLAP='flap',SEAL='seal',SEALT='seal-t',SEALB='seal-b',ENVSH='env-sh')
-URL=dict(LETTER='card-l',COUPLE='couple',PLACE='card-p',PAPER='paper',RSVP='card-r',GLASSW='glass-w',GLASSS='glass-s')
+URL=dict(LETTER='card-l',COUPLE='couple',PLACE='card-p',PAPER='paper',RSVP='card-r',GLASSW='glass-w',GLASSS='glass-s',GLASSR='glass-s2',FOTO='card-f',SAND='sand')
 API=R('nube/api.txt').strip() if os.path.exists('nube/api.txt') else ''
 SITE='https://vladesign97.github.io/vladimir-y-angie/'
 MIME=dict(webp='image/webp',woff2='font/woff2',mp3='audio/mpeg')
@@ -35,3 +35,12 @@ for n,(x,nm,s) in FAM.items():
     seed='' if not s or n=='-anulada' else f"MDB.set({x!r},{{id:{x!r},code:'',name:{nm!r},seats:{s},status:'pendiente',count:0,rt:0}});"
     open(f'dist/prueba{n}.html','w').write(t.replace("'use strict';",clk+MOCK+seed,1).replace('decodeInvite(location.hash)',f"decodeInvite({x!r})",1))
 open('dist/panel-prueba.html','w').write(as_panel(t).replace("'use strict';","'use strict';"+MOCK,1).replace("K=store.get()","K='a'.repeat(64)"))
+
+# --- vista previa: tiempo real, sin tocar la hoja de los novios; las respuestas quedan solo en ese navegador
+KEEP=";{const k='va-previa';try{for(const [a,b] of JSON.parse(localStorage.getItem(k)||'[]'))MDB.set(a,b)}catch(e){}const f=MOCKAPI;window.MOCKAPI=async o=>{try{for(const [a,b] of JSON.parse(localStorage.getItem(k)||'[]'))MDB.set(a,b)}catch(e){}const r=await f(o);try{localStorage.setItem(k,JSON.stringify([...MDB]))}catch(e){}return r}};"
+SEED=''.join(f"MDB.set({x!r},{{id:{x!r},code:'P{i}',name:{nm!r},seats:{s},status:'pendiente',count:0,rt:0,at:{i}}});" for i,(k,(x,nm,s)) in enumerate(FAM.items()) if s and k!='-anulada')
+os.makedirs('previa/panel',exist_ok=True)
+for n,(x,nm,s) in FAM.items():
+    f={'':'index','-1':'una-persona','-12':'doce','-anulada':'anulada','-general':'sin-enlace','-mala':'incompleta'}[n]
+    open(f'previa/{f}.html','w').write(t.replace("'use strict';","'use strict';"+MOCK+SEED+KEEP,1).replace('decodeInvite(location.hash)',f"decodeInvite({x!r})",1))
+open('previa/panel/index.html','w').write(as_panel(t).replace("'use strict';","'use strict';"+MOCK+SEED+KEEP,1).replace("K=store.get()","K='a'.repeat(64)"))

@@ -96,7 +96,8 @@ function editar(d) {
   const g = busca(d.id), name = limpio(d.name);
   if (!g) return { gone: true };
   if (!name) return { error: 'datos' };
-  const seats = lugares(d.seats), s = TEXTO[d.status] ? d.status : 'pendiente', n = s === 'si' ? Math.max(1, Math.min(seats, Math.floor(Number(d.count)) || 1)) : 0;
+  const seats = lugares(d.seats), toca = !!TEXTO[d.status], s = toca ? d.status : g.status, n = s === 'si' ? Math.max(1, Math.min(seats, Math.floor(Number(toca ? d.count : g.count)) || 1)) : 0;
+  // si los novios no tocaron la respuesta, se conserva la que haya enviado el invitado
   const cambio = s !== g.status || n !== g.count;
   hoja().getRange(g.fila, 3, 1, 5).setValues([[name, seats, TEXTO[s], n, s === 'pendiente' ? '' : cambio || !g.rt ? new Date() : new Date(g.rt)]]);
   return { g: publico(busca(d.id)) };

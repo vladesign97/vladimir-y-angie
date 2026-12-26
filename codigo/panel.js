@@ -2,43 +2,70 @@
 async function panel(){document.body.classList.add('nv');$('#novios').hidden=false;document.title='Invitados: Vladimir & Angie';
  const BASE=new URL('../',location.href).href.split('#')[0]+'#',store={get:()=>{try{return localStorage.getItem('va-panel')}catch(e){return null}},set:v=>{try{localStorage.setItem('va-panel',v)}catch(e){}}};
  const keyOf=t=>/#k=([0-9a-f]{40,80})/.exec(t)?.[1];let K=keyOf(location.hash);if(K){store.set(K);history.replaceState(null,'',location.pathname+location.search)}else K=store.get();
- let rows=new Map,only=null,asking=null,editing=null,fresh=null,work=0,ver=0;
- const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},say=(q,t,bad)=>{const m=$(q);m.textContent=t;m.classList.toggle('bad',!!bad)};
- const link=g=>BASE+g.id,seats=n=>n==1?'1 persona':n+' personas',FAIL='No se pudo guardar. Revisa tu conexión e inténtalo otra vez.';
- const call=async o=>{work++;ver++;try{return await api({...o,k:K})}finally{work--;ver++}},keep=g=>rows.set(g.id,g);
- const copy=async(b,t,u)=>{const was=b.dataset.t||(b.dataset.t=b.textContent);try{await navigator.clipboard.writeText(t);b.textContent='Copiado'}catch(e){const i=u||b.parentNode.appendChild(el('input','url'));i.hidden=false;i.readOnly=true;i.value=t;i.focus();i.select();const ok=document.execCommand('copy');b.textContent=ok?'Copiado':'Cópialo abajo';i.hidden=ok}setTimeout(()=>b.textContent=was,1800)};
- /* un mismo formulario para crear y para editar; al editar también se puede anotar una respuesta que llegó por teléfono */
- function editor(g,label,done){const f=el('form','ed');let n=g?.seats||2;
-  const L=el('label'),nm=el('input');nm.value=g?.name||'';nm.maxLength=40;nm.autocomplete='off';nm.placeholder='Familia Pérez';nm.dataset.a='nm';L.append(el('span','','Nombre en el sobre'),nm);
-  const q=el('fieldset'),s=el('div','step'),a=el('button','','−'),o=el('output','',n),b=el('button','','+');q.append(el('legend','','Cantidad de personas'));a.type=b.type='button';a.setAttribute('aria-label','Una persona menos');b.setAttribute('aria-label','Una persona más');a.onclick=()=>{n=Math.max(1,n-1);paint()};b.onclick=()=>{n=Math.min(12,n+1);paint()};s.append(a,o,b);q.append(s);
-  let A=null,sel=null;if(g){A=el('label');sel=el('select');A.append(el('span','','Respuesta, si les avisaron por otro medio'),sel)}
-  const z=el('p','msg'),go=el('button','b',label),R=el('div','row');z.setAttribute('role','alert');R.append(go);if(g){const c=el('button','t','Cancelar');c.type='button';c.onclick=()=>{editing=null;draw()};R.append(c)}
-  let ans=g?g.status=='pendiente'?'p':g.status=='no'?'0':String(g.count):'p';
-  function paint(){o.textContent=n;a.disabled=n==1;b.disabled=n==12;if(!sel)return;if(+ans>n)ans=String(n);sel.replaceChildren();const O=(v,x)=>{const q=el('option','',x);q.value=v;sel.append(q)};O('p','Aún no responden');for(let i=n;i;i--)O(i,(i==1?'Viene ':'Vienen ')+i);O('0','No asisten');sel.value=ans}
-  if(sel)sel.onchange=()=>ans=sel.value;paint();f.append(L,q,...(A?[A]:[]),z,R);f.onsubmit=async e=>{e.preventDefault();const bad=(m,x)=>{z.textContent=m;z.className='msg bad';x?.focus()};z.textContent='';const name=clean(nm.value);if(!name)return bad('Escribe el nombre que irá en el sobre.',nm);
-   if([...rows.values()].some(x=>x.id!=g?.id&&x.name.toLowerCase()==name.toLowerCase()))return bad('Ya hay una invitación con ese nombre. Edítala en la lista o cambia el nombre.',nm);
-   go.disabled=true;go.textContent='Guardando…';try{await done({name,seats:n,...(g?{status:ans=='p'?'pendiente':+ans?'si':'no',count:ans=='p'?0:+ans}:{})})}catch(x){bad(FAIL)}go.disabled=false;go.textContent=label};return f}
- const reset=()=>$('#n-new').replaceChildren(editor(null,'Generar enlace',async d=>{let i;do i=encodeInvite(d.name,Array(d.seats).fill(''));while([...rows.values()].some(x=>x.code==i.code));
-  const {g}=await call({a:'add',id:i.hash,code:i.code,...d});keep(g);fresh=g.id;only=null;reset();draw();say('#n-msg',`Enlace listo para ${g.name}, con ${seats(g.seats)}.`);$(`#n-list [data-id="${g.id}"] [data-a="c"]`)?.focus()}));
- const SEC=[['pendiente','Por responder'],['si','Confirmaron'],['no','No asistirán']];
- function draw(){const L=[...rows.values()].sort((a,b)=>(b.id==fresh)-(a.id==fresh)||a.name.localeCompare(b.name,'es')),by=k=>L.filter(g=>g.status==k),ppl=(k,a)=>a.reduce((s,g)=>s+(k=='si'?g.count:g.seats),0);if(only&&!by(only).length)only=null;
-  $('#n-sum').hidden=!L.length;$('#n-sum').replaceChildren(...SEC.map(([k,t])=>{const b=el('button'),a=by(k),n=ppl(k,a);b.append(el('b','',n),t);b.setAttribute('aria-pressed',only==k);b.setAttribute('aria-label',`${t}: ${seats(n)}`);b.disabled=!a.length;b.onclick=()=>{only=only==k?null:k;draw();$('#n-sum').children[SEC.findIndex(x=>x[0]==k)].focus()};return b}));
-  $('#n-empty').hidden=L.length>0;const act=document.activeElement?.closest?.('.g'),was=act&&[act.dataset.id,document.activeElement.dataset.a],old=new Map($$('#n-list .g').map(e=>[e.dataset.id,e]));
-  if(!editing||!old.has(editing)||old.get(editing).dataset.k!='ed'||!rows.has(editing))old.delete(editing);
-  $('#n-list').replaceChildren(...SEC.filter(([k])=>(!only||only==k)&&by(k).length).map(([k,t])=>{const s=el('section','grp'),a=by(k);s.append(el('h3','',t),el('p','',`${a.length==1?'1 invitación':a.length+' invitaciones'}, ${seats(ppl(k,a))}`));
-   for(const g of a){const key=editing==g.id?'ed':JSON.stringify([g,asking==g.id]);let e=old.get(g.id);if(!e||e.dataset.k!==key){e=card(g);e.dataset.id=g.id;e.dataset.k=key}s.append(e)}return s}));
-  if(was)$(`#n-list [data-id="${was[0]}"] [data-a="${was[1]}"]`)?.focus()}
- function card(g){const c=el('article','g'),t=el('div','top');t.append(el('strong','',g.name),el('span','st '+g.status,g.status=='si'?`${g.count==1?'Viene':'Vienen'} ${g.count} de ${g.seats}`:''));c.append(t,el('p','n',seats(g.seats)+(g.rt&&g.status!='pendiente'?`. Respondió el ${new Date(g.rt).toLocaleDateString('es',{day:'numeric',month:'long'})}`:'')));
-  if(editing==g.id){c.append(editor(g,'Guardar cambios',async d=>{const r=await call({a:'edit',id:g.id,...d});if(r.gone)rows.delete(g.id);else keep(r.g);editing=null;draw();say('#n-msg',r.gone?`La invitación de ${g.name} ya no existe.`:`Guardado. El enlace de ${r.g.name} sigue siendo el mismo.`)}));return c}
-  const u=el('input','url'),a=el('div','row'),B=(cls,x,k,f)=>{const b=el('button',cls,x);b.dataset.a=k;b.onclick=()=>f(b);a.append(b);return b},A=(x,href,lab)=>{const v=el('a','t',x);v.href=href;v.target='_blank';v.rel='noopener';v.setAttribute('aria-label',lab);a.append(v)};u.hidden=true;u.setAttribute('aria-label','Enlace de '+g.name);
-  B('b','Copiar enlace','c',b=>copy(b,link(g),u));A('WhatsApp','https://wa.me/?text='+encodeURIComponent(`¡Hola! ${g.seats>1?'Queremos que nos acompañen':'Queremos que nos acompañes'} en nuestra boda. Esta es ${g.seats>1?'su':'tu'} invitación:\n${link(g)}`),'Enviar por WhatsApp la invitación de '+g.name);A('Ver',link(g),'Ver la invitación de '+g.name);
-  B('t','Editar','e',()=>{editing=g.id;asking=null;draw();$(`#n-list [data-id="${g.id}"] [data-a="nm"]`)?.focus()});B('t','Eliminar','d',()=>{asking=g.id;draw()});c.append(a,u);
-  if(asking==g.id){const q=el('div','ask'),yes=el('button','b','Eliminar enlace'),no=el('button','t','Conservar'),r=el('div','row');yes.dataset.a='d';q.append(el('p','',`El enlace de ${g.name} dejará de funcionar y no se puede recuperar.`),r);r.append(yes,no);no.onclick=()=>{asking=null;draw()};
-   yes.onclick=async()=>{yes.disabled=true;try{await call({a:'del',id:g.id})}catch(e){asking=null;draw();return say('#n-msg',FAIL,true)}rows.delete(g.id);asking=null;draw();say('#n-msg',`Eliminado: ${g.name}.`)};c.append(q)}
-  return c}
- const off=t=>{$('#n-app').hidden=true;$('#n-state').hidden=false;$('#n-state').textContent=t},locked=()=>{off('Este panel es solo para los novios. Ábranlo con su enlace privado.');K=null};
- let seen=false;async function load(){if(!K)return locked();if(work||document.hidden)return;const v=ver;try{const r=await api({a:'list',k:K},25000);if(v!=ver)return;rows=new Map(r.list.map(g=>[g.id,g]));if(!seen){seen=true;reset()}$('#n-state').hidden=true;$('#n-app').hidden=false;if(!asking||rows.has(asking))draw();else{asking=null;draw()}say('#n-net','')}
-  catch(e){if(e.message=='llave')return locked();if(seen)say('#n-net','Sin conexión. La lista se actualiza sola al volver.',true);else off('La lista no cargó. Revisa tu conexión; se vuelve a intentar sola.')}}
- $('#n-share').onclick=e=>copy(e.currentTarget,location.href.split('#')[0]+'#k='+K);
+ let rows=new Map,only='',S=null,work=0,ver=0,seen=false,toastT;
+ const D=$('#n-dlg'),FAIL='No se pudo guardar. Revisa tu conexión e inténtalo otra vez.';
+ const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},btn=(c,x,f)=>{const b=el('button',c,x);b.type='button';b.onclick=()=>f(b);return b};
+ const toast=t=>{const m=$('#n-toast');m.textContent=t;m.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>m.classList.remove('on'),3800)};
+ const link=g=>BASE+g.id,seats=n=>n==1?'1 persona':n+' personas',plain=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const call=async o=>{work++;ver++;try{return await api({...o,k:K},25000)}finally{work--;ver++}};
+ const copy=async(b,t)=>{const was=b.dataset.t||(b.dataset.t=b.textContent);let ok=true;try{await navigator.clipboard.writeText(t)}catch(e){const i=el('input');i.readOnly=true;i.value=t;(D.open?D:$('#novios')).append(i);i.select();ok=document.execCommand('copy');i.remove()}b.textContent=ok?'Copiado':'No se pudo copiar';setTimeout(()=>b.textContent=was,1800)};
+ const answer=g=>g.status=='si'?`${g.count==1?'Viene':'Vienen'} ${g.count} de ${g.seats}`:g.status=='no'?(g.seats>1?'No asisten':'No asiste'):'Por responder';
+ const when=g=>g.rt&&g.status!='pendiente'?`. Respondió el ${new Date(g.rt).toLocaleDateString('es',{day:'numeric',month:'long'})}`:'';
+ const TABS=[['','Todas'],['pendiente','Por responder'],['si','Asisten'],['no','No asisten']];
+
+ /* ---- lista ---- */
+ function draw(){const L=[...rows.values()].sort((a,b)=>a.name.localeCompare(b.name,'es')),sum=(k,f)=>L.filter(g=>g.status==k).reduce((s,g)=>s+g[f],0),all=L.reduce((s,g)=>s+g.seats,0),yes=sum('si','count'),out=sum('no','seats')+sum('si','seats')-yes,wait=sum('pendiente','seats');
+  $('#n-total').replaceChildren(el('b','',yes),el('span','',`${yes==1?'persona confirmada':'personas confirmadas'} de ${all}`));$('#n-bar .si').style.width=(all?yes/all*100:0)+'%';$('#n-bar .no').style.width=(all?out/all*100:0)+'%';
+  $('#n-left').textContent=!all?'Crea la primera invitación para empezar.':[wait?`${wait==1?'Falta':'Faltan'} ${seats(wait)} por responder.`:'Ya respondieron todos.',out?`${out==1?'No asistirá 1.':`No asistirán ${out}.`}`:''].join(' ').trim();
+  const T=$('#n-tabs');if(!T.children.length)T.append(...TABS.map(([k])=>{const b=btn('','',()=>{only=k;draw()});b.append(el('span'),el('b'));return b}));
+  TABS.forEach(([k,t],i)=>{const b=T.children[i],n=k?L.filter(g=>g.status==k).length:L.length;b.children[0].textContent=t;b.children[1].textContent=n;b.setAttribute('aria-pressed',only==k)});
+  const q=plain($('#n-q').value.trim()),V=L.filter(g=>(!only||g.status==only)&&(!q||plain(g.name).includes(q)));$('#n-q').hidden=T.hidden=!L.length;
+  $('#n-empty').hidden=V.length>0;$('#n-empty').textContent=!L.length?'Todavía no hay invitaciones.':q?'Ninguna invitación coincide con esa búsqueda.':'Ninguna invitación en este grupo.';
+  const f=document.activeElement,was=f?.closest?.('.g')&&[f.closest('.g').dataset.id,f.className],old=new Map($$('#n-list .g').map(e=>[e.dataset.id,e]));
+  $('#n-list').replaceChildren(...V.map(g=>{const k=JSON.stringify(g);let e=old.get(g.id);if(e?.dataset.k===k)return e;e=row(g);e.dataset.id=g.id;e.dataset.k=k;return e}));
+  if(was)$(`#n-list [data-id="${was[0]}"] .${was[1].split(' ')[0]}`)?.focus()}
+ function row(g){const r=el('div','g'),o=btn('o','',()=>edit(g.id)),i=el('i','shell',g.seats),t=el('span','who');i.setAttribute('aria-hidden','true');t.append(el('strong','',g.name),el('span','st '+g.status,answer(g)));o.append(i,t);o.setAttribute('aria-label',`${g.name}, ${seats(g.seats)}, ${answer(g)}. Abrir`);
+  const c=btn('c t',innerWidth<370?'Copiar':'Copiar enlace',b=>copy(b,link(g)));c.setAttribute('aria-label','Copiar enlace de '+g.name);r.append(o,c);return r}
+
+ /* ---- hoja de una invitación: crear, enviar, editar y eliminar en un solo lugar ---- */
+ const stepper=(label,get,set,min,max)=>{const f=el('fieldset'),s=el('div','step'),o=el('output'),p=()=>{o.textContent=get();a.disabled=get()<=min();b.disabled=get()>=max()},a=btn('','−',()=>{set(get()-1);p()}),b=btn('','+',()=>{set(get()+1);p()});a.setAttribute('aria-label','Una persona menos');b.setAttribute('aria-label','Una persona más');s.append(a,o,b);f.append(el('legend','',label),s);f.paint=p;p();return f};
+ const show=()=>{if(!D.open){D.showModal();document.documentElement.style.overflow='hidden'}D.scrollTop=0};
+ const dirty=()=>S&&(S.id?(g=>g&&(clean(S.name)!=g.name||S.seats!=g.seats||S.touched&&(S.status!=g.status||S.status=='si'&&S.count!=g.count)))(rows.get(S.id)):!!clean(S.name));
+ function shut(force){if(S?.busy)return;if(!force&&dirty()){S.hold=true;return hold()}D.close()}
+ D.addEventListener('close',()=>{S=null;document.documentElement.style.overflow=''});D.addEventListener('cancel',e=>{e.preventDefault();shut()});
+ let press=null;D.onpointerdown=e=>press=e.target;D.onclick=e=>{if(e.target==D&&press==D)shut()};
+ function hold(){const h=D.querySelector('.hold');h.hidden=false;h.scrollIntoView({block:'nearest'});h.querySelector('button').focus()}
+ function add(){S={id:null,name:'',seats:2,touched:false};form();show();D.querySelector('input').focus()}
+ function edit(id,ready){const g=rows.get(id);if(!g)return;S={id,ready,name:g.name,seats:g.seats,status:g.status,count:g.count||g.seats,touched:false,k:JSON.stringify(g)};form();show();if(ready)D.querySelector('.send .b').focus()}
+ function form(){const g=S.id&&rows.get(S.id),f=el('form'),top=el('div','head'),h=el('h2','',!g?'Nueva invitación':S.ready?'Enlace listo':g.name),x=btn('x','Cerrar',()=>shut());h.id='n-ttl';top.append(h,x);f.append(top);f.noValidate=true;
+  if(g){f.append(el('p','lead',S.ready?`${g.name}, ${seats(g.seats)}. Ya puedes enviarlo.`:answer(g)+when(g)));
+   const s=el('div','send'),many=g.seats>1,w=el('a','b','Enviar por WhatsApp'),v=el('a','t','Ver invitación');w.href='https://wa.me/?text='+encodeURIComponent(`¡Hola! ${many?'Queremos que nos acompañen':'Queremos que nos acompañes'} en nuestra boda. Esta es ${many?'su':'tu'} invitación:\n${link(g)}`);v.href=link(g);w.target=v.target='_blank';w.rel=v.rel='noopener';s.append(w,btn('t','Copiar enlace',b=>copy(b,link(g))),v);f.append(s)}
+  if(S.ready){const r=el('div','end');r.append(btn('b','Crear otra',add),btn('t','Terminar',()=>shut(true)));f.append(r);return D.replaceChildren(f)}
+  const L=el('label'),nm=el('input'),z=el('p','bad'),save=el('button','b',g?'Guardar cambios':'Crear enlace');z.setAttribute('role','alert');nm.value=S.name;nm.maxLength=40;nm.autocomplete='off';nm.placeholder='Familia Pérez';nm.enterKeyHint='done';nm.oninput=()=>{S.name=nm.value;upd()};L.append(el('span','','Nombre de la familia o persona'),nm);f.append(L);
+  const upd=()=>{z.textContent='';if(g)save.disabled=!dirty();if(S.count>S.seats)S.count=S.seats;C?.paint();if(C)C.hidden=S.status!='si'||S.seats<2};let C=null;
+  f.append(stepper('Personas invitadas',()=>S.seats,v=>{const full=S.count==S.seats&&S.touched;S.seats=v;if(full)S.count=v;upd()},()=>1,()=>12));
+  if(g){const q=el('fieldset','ans'),w=el('div','seg');q.append(el('legend','','Respuesta'));for(const[k,t]of[['pendiente','Por responder'],['si','Asisten'],['no','No asisten']]){const l=el('label'),i=el('input');i.type='radio';i.name='ans';i.value=k;i.checked=S.status==k;i.onchange=()=>{S.status=k;S.touched=true;if(k=='si'&&g.status!='si')S.count=S.seats;upd()};l.append(i,el('span','',t));w.append(l)}q.append(w,el('p','n','Llega sola cuando confirman. Cámbiala solo si te avisaron por otro medio.'));f.append(q);
+   C=stepper('¿Cuántas personas vienen?',()=>S.count,v=>{S.count=v;S.touched=true;upd()},()=>1,()=>S.seats);f.append(C)}
+  const h2=el('div','hold ask'),hr=el('div','row');h2.hidden=true;h2.append(el('p','',g?'Hay cambios sin guardar.':'Esta invitación aún no se ha creado.'),hr);hr.append(btn('t','Seguir aquí',()=>{S.hold=false;h2.hidden=true;nm.focus()}),btn('t','Salir sin guardar',()=>shut(true)));
+  const end=el('div','end');end.append(save);f.append(z,end,h2);
+  if(g){const q=el('div','ask'),r=el('div','row'),del=btn('t del','Eliminar invitación',()=>{q.hidden=false;del.hidden=true;S.ask=true;q.scrollIntoView({block:'nearest'});r.children[1].focus()});q.hidden=true;q.append(el('p','',`El enlace de ${g.name} dejará de funcionar y no se puede recuperar.`),r);
+   r.append(btn('t del','Sí, eliminar',async b=>{S.busy=true;b.disabled=true;b.textContent='Eliminando…';try{await call({a:'del',id:g.id})}catch(e){S.busy=false;b.disabled=false;b.textContent='Sí, eliminar';z.textContent=FAIL;return z.scrollIntoView({block:'nearest'})}S.busy=false;rows.delete(g.id);D.close();draw();toast(`Eliminada: ${g.name}`)}),btn('t','Conservar',()=>{q.hidden=true;del.hidden=false;S.ask=false;del.focus()}));end.append(del);f.append(q)}
+  f.onsubmit=async e=>{e.preventDefault();if(S.busy)return;const name=clean(S.name),me=S,bad=(m,i)=>{z.textContent=m;i?.focus()};if(!name)return bad('Escribe el nombre que verán en la invitación.',nm);
+   if([...rows.values()].some(x=>x.id!=S.id&&plain(x.name)==plain(name)))return bad('Ya hay una invitación con ese nombre. Usa otro para distinguirlas.',nm);
+   S.busy=true;save.disabled=true;const t=save.textContent;save.textContent='Guardando…';f.classList.add('busy');
+   try{if(g){const o={a:'edit',id:g.id,name,seats:S.seats};if(S.touched)Object.assign(o,{status:S.status,count:S.status=='si'?S.count:0});const r=await call(o);me.busy=false;if(r.gone){rows.delete(g.id);D.close();draw();return toast(`La invitación de ${g.name} ya no existe.`)}rows.set(r.g.id,r.g);D.close();draw();toast(`Guardado: ${r.g.name}`)}
+    else{let i;do i=encodeInvite(name,Array(S.seats).fill(''));while([...rows.values()].some(x=>x.code==i.code));const {g:n}=await call({a:'add',id:i.hash,code:i.code,name,seats:S.seats});me.busy=false;rows.set(n.id,n);only='';$('#n-q').value='';draw();edit(n.id,true)}}
+   catch(x){me.busy=false;f.classList.remove('busy');save.disabled=false;save.textContent=t;bad(FAIL)}};
+  upd();D.replaceChildren(f)}
+
+ /* ---- sincronización con la hoja de Google ---- */
+ const off=t=>{if(D.open)D.close();$('#n-app').hidden=true;$('#n-state').hidden=false;$('#n-state').textContent=t},locked=()=>{off('Este panel es solo para Vladimir y Angie. Ábranlo con su enlace privado.');K=null};
+ const net=(t,bad)=>{const m=$('#n-net');if(m.textContent!=t)m.textContent=t;m.classList.toggle('bad',!!bad)};
+ let loading=false;async function load(){if(!K)return locked();if(work||loading||document.hidden)return;loading=true;const v=ver;try{const r=await api({a:'list',k:K},25000);if(v!=ver)return;const before=rows;rows=new Map(r.list.map(g=>[g.id,g]));$('#n-state').hidden=true;$('#n-app').hidden=false;draw();
+   if(seen)for(const g of rows.values()){const b=before.get(g.id);if(b&&b.status=='pendiente'&&g.status!='pendiente')toast(`${g.name}: ${answer(g).toLowerCase()}`)}seen=true;
+   if(S?.id&&!S.busy){const g=rows.get(S.id);if(!g){D.close();toast('Esa invitación se eliminó desde otro dispositivo.')}else if(!S.ready&&!S.ask&&!S.hold&&S.k!=JSON.stringify(g)&&S.name==JSON.parse(S.k).name&&S.seats==JSON.parse(S.k).seats&&!S.touched)edit(g.id)}
+   net('Sincronizado con la hoja de Google')}
+  catch(e){if(e.message=='llave')return locked();if(seen)net('Sin conexión. La lista se actualiza sola al volver.',true);else off('La lista no cargó. Revisa tu conexión; se vuelve a intentar sola.')}finally{loading=false}}
+ $('#n-add').onclick=add;$('#n-q').oninput=draw;$('#n-share').onclick=e=>copy(e.currentTarget,location.href.split('#')[0]+'#k='+K);
  addEventListener('hashchange',()=>{const k=keyOf(location.hash);if(k){K=k;store.set(k);history.replaceState(null,'',location.pathname);load()}});
- document.addEventListener('visibilitychange',load);setInterval(load,20000);load()}
+ document.addEventListener('visibilitychange',load);addEventListener('online',load);setInterval(load,10000);load()}

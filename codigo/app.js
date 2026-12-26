@@ -9,13 +9,15 @@ const h2=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floo
 const vn=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g);return (h2(i,j)*(1-u)+h2(i+1,j)*u)*(1-v)+(h2(i,j+1)*(1-u)+h2(i+1,j+1)*u)*v};
 
 /* ---------- invitado ---------- */
-let inv=decodeInvite(location.hash),G=inv&&!inv.bad?inv:null,plural=false,dead=false,done=null,coming=[];
+let inv=decodeInvite(location.hash),G=inv&&!inv.bad?inv:null,plural=false,dead=false,done=null,coming=[],asked=0;
+/* el navegador recuerda la respuesta: al volver al enlace se ve el agradecimiento, no el formulario */
+const MEM=()=>'va-r:'+G.hash,recall=()=>{try{const v=G&&localStorage.getItem(MEM());return v=='si'||v=='no'?v:null}catch(e){return null}},remember=v=>{try{v?localStorage.setItem(MEM(),v):localStorage.removeItem(MEM())}catch(e){}};done=recall();
 /* la hoja privada de los novios: guarda las respuestas y dice qué enlaces siguen vigentes */
 const API='APIURL';
 async function api(o,ms=15000){if(window.MOCKAPI)return MOCKAPI(o);const c=new AbortController,t=setTimeout(()=>c.abort(),ms);try{const r=await(await fetch(API,{method:'POST',body:JSON.stringify(o),signal:c.signal})).json();if(!r||r.error)throw Error(r?.error||'red');return r}finally{clearTimeout(t)}}
 /* el enlace ya trae nombre y lugares, así que la invitación abre al instante; lo último que guardaron los novios llega enseguida */
-async function sync(){if(!G)return;const id=G.hash;let r;for(let i=0;i<4&&!r;i++)try{r=await api({a:'inv',id})}catch(e){await new Promise(ok=>setTimeout(ok,2500*(i+1)))}if(r&&G?.hash===id)take(r)}
-function take(r){if(r.gone){dead=true;G=null;setup();if(!busy)closed();return}const st=r.status=='pendiente'?null:r.status;if(r.name!==G.name||r.seats!==G.seats||st!==done){G={...G,name:r.name,seats:r.seats};done=st;dress();if(done&&scene==5&&!busy)HINT[5]()}}
+async function sync(){if(!G||sending)return;const id=G.hash,q=asked;let r;for(let i=0;i<4&&!r;i++)try{r=await api({a:'inv',id})}catch(e){await new Promise(ok=>setTimeout(ok,2500*(i+1)))}if(r&&G?.hash===id&&q===asked)take(r)}
+function take(r){if(r.gone){remember(null);dead=true;G=null;setup();if(!busy)closed();return}const st=r.status=='pendiente'?null:r.status;if(r.name!==G.name||r.seats!==G.seats||st!==done){G={...G,name:r.name,seats:r.seats};done=st;remember(st);dress();if(busy)return;if(scene==5){HINT[5]();$('#f5').classList.toggle('show',!done)}else if(done&&scene==1)go(5)}}
 
 /* ---------- playa: arena con memoria (humedad, espuma y trazos) + mar ---------- */
 const NOISE=`float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -424,16 +426,17 @@ function setup(){$('#p1').hidden=!G||!!done;$('#p0').hidden=!!G;$('#p2').hidden=
 function nudge(){if(!calm&&G&&!done&&G.seats>1)$$('#shells img').forEach((m,i)=>m.animate(path(k=>({transform:`rotate(${9*Math.sin(k*13)*Math.pow(1-k,1.6)}deg)`}),30),{duration:900,delay:900+i*90}))}
 /* la respuesta va directo a la lista de los novios; después solo queda dar las gracias */
 let sending=false;
-async function answer(yes){const n=yes?coming.filter(Boolean).length:0,b=$(yes?'#yes':'#no'),t=b.textContent;if(sending||yes&&!n)return;sending=true;b.textContent='Enviando…';$('#yes').disabled=$('#no').disabled=true;$('#fail').hidden=true;let r;
- try{r=await api({a:'resp',id:G.hash,n},25000)}catch(e){$('#fail').hidden=false}sending=false;b.textContent=t;$('#no').disabled=false;people();if(!r)return;if(r.gone){dead=true;G=null;return setup()}
- done=r.status;buzz(12);thanks();anim($('#e-ask'),[{opacity:1},{opacity:0}],{duration:500}).then(()=>{HINT[5]();$('#e-ask').getAnimations().forEach(a=>a.cancel())});$('#f5').classList.remove('show');setTimeout(()=>{if(done)$('#f5').hidden=true},700);turn('#p1','#p2')}
+async function answer(yes){const n=yes?coming.filter(Boolean).length:0,b=$(yes?'#yes':'#no'),t=b.textContent;if(sending||yes&&!n)return;sending=true;asked++;b.textContent='Enviando…';$('#yes').disabled=$('#no').disabled=true;$('#fail').hidden=true;let r;
+ try{r=await api({a:'resp',id:G.hash,n},25000)}catch(e){$('#fail').hidden=false}sending=false;b.textContent=t;$('#no').disabled=false;people();if(!r)return;if(r.gone){remember(null);dead=true;G=null;return setup()}
+ done=r.status;remember(done);buzz(12);thanks();anim($('#e-ask'),[{opacity:1},{opacity:0}],{duration:500}).then(()=>{HINT[5]();$('#e-ask').getAnimations().forEach(a=>a.cancel())});$('#f5').classList.remove('show');setTimeout(()=>{if(done)$('#f5').hidden=true},700);turn('#p1','#p2')}
 $('#yes').onclick=()=>answer(true);$('#no').onclick=()=>answer(false);
 function thanks(){const y=done=='si';$('#sum').textContent=y?'¡Gracias!':'Gracias por avisarnos';fit($('#sum'),y?66:47,275,30);$('#how').textContent=y?`${plural?'Su':'Tu'} asistencia queda confirmada.`:plural?'Los vamos a extrañar.':'Te vamos a extrañar.'}
 async function turn(a,b){const A=$(a),B=$(b);await anim(A,[{opacity:1,transform:'none'},{opacity:0,transform:`translateY(${-8*U}px)`}],{duration:220});A.hidden=true;B.hidden=false;A.getAnimations().forEach(x=>x.cancel());B.animate([{opacity:0,transform:`translateY(${10*U}px)`},{opacity:1,transform:'none'}],{duration:calm?1:420,easing:'cubic-bezier(.2,.8,.3,1)'})}
 
 let rz,lw=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{lw=innerWidth;measure();sizeSea();if(SRC)return nvDraw?.();HINT[scene]?.();if(scene==4)tick(true);if(scene==3&&cover)bury();settle(scene)},180)});
 /* si se abre otro enlace en la misma pestaña, la invitación cambia de familia sin recargar */
-addEventListener('hashchange',()=>{if(SRC)return;const v=decodeInvite(location.hash);if(!v||document.body.classList.contains('closed'))return location.reload();inv=v;G=v.bad?null:v;dead=false;done=null;dress();HINT[5]();if(!G)closed();else sync()});
+addEventListener('hashchange',()=>{if(SRC)return;const v=decodeInvite(location.hash);if(!v||document.body.classList.contains('closed'))return location.reload();inv=v;G=v.bad?null:v;dead=false;asked++;done=recall();dress();HINT[5]();if(!G)closed();else{sync();if(done&&scene==1)go(5)}});
+addEventListener('visibilitychange',()=>{if(!SRC&&!document.hidden)sync()});
 const ROLE='invitacion',SRC=ROLE=='panel';
 const FOAMS=['FOAMIMG','GRAINIMG'];
 /* el panel vive en la misma playa */
@@ -443,4 +446,4 @@ async function shore(){scene=6;measure();const P=$('#novios'),head=$('#n-head');
 (async()=>{if(SRC){shore().catch(()=>{});return panel()}sync();measure();lw=innerWidth;const c=$('#card').cloneNode(true);c.removeAttribute('id');c.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));$('#slot').append(c);
  const F=new Image,Gr=new Image;F.src=FOAMS[0];Gr.src=FOAMS[1];await Promise.all([F,Gr,...document.images].map(i=>i.decode().catch(()=>{})));await Promise.all(['82px Allura','20px Bellefair','700 30px KalamSand',].map(x=>document.fonts.load(x,'Vladimir 78 días')));
  dress();sizeSea();const im={S:$('#beach'),F,G:Gr};gl=ground.init(im);if(!gl)$('#ground').hidden=true;sea.init(im);
- const no=dead||inv?.bad;if(no)closed();else HINT[1]();base.fill(FULL());flood={up:true,to:FULL(),d:.01,t:9,ok:null};if(!no)seat(1,3500);requestAnimationFrame(frame);await wait(200);const p=surge(null,4.2);busy=false;if(dead&&!document.body.classList.contains('closed'))closed();await p})();
+ const no=dead||inv?.bad;if(no)closed();else if(done){show(5);cover=0;HINT[5]()}else HINT[1]();base.fill(FULL());flood={up:true,to:FULL(),d:.01,t:9,ok:null};if(!no)seat(scene,3500);requestAnimationFrame(frame);await wait(200);const p=surge(null,4.2);busy=false;if(dead&&!document.body.classList.contains('closed'))closed();else if(done&&scene==1)go(5);else if(!done&&scene==5&&G){HINT[5]();$('#f5').classList.add('show')}await p})();

@@ -7,4 +7,4 @@ open(os.environ['TMPDIR']+'/t.js','w').write(s[-1])
 P
 node --check $TMPDIR/t.js && echo sintaxis ok
 # copia del código fuente que se guarda en el repositorio (nunca la lista de invitados ni la llave)
-mkdir -p codigo && cp app.js panel.js codec.js sand.js clock.js mock.js panel.css panel.part.html template.html build.py mk.sh verificar.py nube/Codigo.gs codigo/
+mkdir -p codigo && cp app.js panel.js codec.js sand.js clock.js mock.js panel.css panel.part.html template.html build.py mk.sh verificar.py subir.sh nube/Codigo.gs codigo/

@@ -1,5 +1,5 @@
 /* panel de los novios: la misma playa, con el mar arriba y hojas de papel sobre la arena */
-body.nv{position:relative;overflow:hidden;overflow:clip;overscroll-behavior:auto;height:auto;min-height:100%;background:none;font-size:18px;line-height:1.4;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default;touch-action:auto}
+body.nv{position:relative;overflow:hidden;overflow:clip;overscroll-behavior:auto;height:auto;min-height:100%;background:none;font-size:18px;line-height:1.4;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default;touch-action:pan-x pan-y}
 html:has(body.nv){overflow:auto;height:auto}
 body.nv>:not(#novios,#beach,#ground,#sea,#fx,#agua){display:none!important}/* nada queda fijo contra los bordes: así Safari deja ver la playa detrás de la hora y de su barra */
 body.nv :is(#ground,#sea,#fx){position:absolute;inset:0 auto auto 0}body.nv #beach{position:absolute;height:100%}body.nv #agua{position:absolute;height:var(--ah,100lvh)}html:has(#n-dlg[open]),html:has(#n-dlg[open]) body.nv{background:#74797c}body.nv #sea{z-index:0;height:var(--vh,100vh)}body.nv #fx{height:var(--vh,100vh)}body.nv.tide #sea{z-index:5}

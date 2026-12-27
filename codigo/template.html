@@ -83,6 +83,15 @@ button,a{font:inherit;color:inherit;text-decoration:none;background:none;border:
 #seal{position:absolute;z-index:8;left:50%;top:calc(var(--u)*99);width:calc(var(--u)*124);height:calc(var(--u)*120);margin-left:calc(var(--u)*-62);border-radius:50%}
 .whole{z-index:6;transition:transform .18s cubic-bezier(.3,0,.2,1)}
 .env.press .whole{transform:scale(.955)}
+.curl{position:absolute;z-index:4;left:calc(var(--u)*-60);top:calc(var(--u)*-200);width:calc(var(--u)*468);height:calc(var(--u)*490);opacity:.001;pointer-events:none;will-change:transform}
+.luz{position:absolute;inset:0;z-index:5;overflow:hidden;pointer-events:none;transition:opacity .25s}
+.luz i{position:absolute;inset:-45% -30%;background:radial-gradient(closest-side at 34% 30%,rgba(255,255,255,.30),rgba(255,255,255,0))}.env.off .luz{opacity:0}
+.brillo{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.brillo i{position:absolute;inset:-30% -60%;background:linear-gradient(112deg,transparent 44%,rgba(235,248,255,.62) 50%,transparent 56%);transform:translateX(-70%);animation:brillo 7s 2.5s cubic-bezier(.4,0,.3,1) infinite}
+@keyframes brillo{0%{transform:translateX(-70%)}24%,100%{transform:translateX(70%)}}
+.palma{position:absolute;width:calc(var(--u)*470);height:calc(var(--u)*620);opacity:.17;pointer-events:none;transform-origin:96% 0;animation:palma 11s ease-in-out infinite alternate;will-change:transform;transition:opacity 1.3s}
+@keyframes palma{0%{transform:rotate(-1.6deg)}35%{transform:rotate(1.3deg) translateX(-1%)}60%{transform:rotate(.2deg)}100%{transform:rotate(2.6deg) translateX(-2%)}}
+@media (prefers-reduced-motion:reduce){.brillo i{animation:none}}
 
 /* 2. carta */
 .letter{position:absolute;width:calc(var(--u)*371);height:calc(var(--u)*490);background:url(LETTER) center/100% 100%;text-align:center;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:calc(var(--u)*2)}
@@ -94,7 +103,7 @@ button,a{font:inherit;color:inherit;text-decoration:none;background:none;border:
 .letter h1 .v{left:calc(var(--u)*0);top:calc(var(--u)*-8)}
 .letter h1 .a{right:calc(var(--u)*6);top:calc(var(--u)*64)}
 .letter h1 .y{left:calc(var(--u)*34);top:calc(var(--u)*70);font-size:.86em;background:linear-gradient(120deg,#6fbdec,#a5dbfa 50%,#5fb0e2);-webkit-background-clip:text;background-clip:text}
-.letter .vine{width:calc(var(--u)*230);height:calc(var(--u)*34);margin-top:calc(var(--u)*2)}
+.letter .vine{overflow:visible;width:calc(var(--u)*230);height:calc(var(--u)*34);margin-top:calc(var(--u)*2)}
 .letter .vow{margin-top:calc(var(--u)*8);margin-bottom:calc(var(--u)*50);font-size:calc(var(--u)*20.5);line-height:1.3}
 #card{left:calc(var(--u)*9.5);top:calc(var(--u)*172);will-change:transform}
 
@@ -169,7 +178,7 @@ html.full{height:var(--fh);overflow:hidden}html.full body{position:relative;inse
    <div class="slot" id="slot" aria-hidden="true"></div>
    <img class="front" src="FRONT" alt="">
    <div class="flap" id="flap"><img class="face" src="FLAP" alt=""><div class="dim"></div><img class="in" src="FLAPIN" alt=""><div class="half" id="sealT" style="visibility:hidden"><img src="SEALT" alt="" decoding="sync"></div></div>
-   <div class="half whole" id="whole"><img src="SEAL" alt="" decoding="sync"></div>
+   <div class="luz" hidden><i></i></div><div class="half whole" id="whole"><img src="SEAL" alt="" decoding="sync"><span class="brillo" hidden><i></i></span></div>
    <button id="seal" aria-label="Romper el sello y abrir la invitación"></button>
   </div>
   </section>

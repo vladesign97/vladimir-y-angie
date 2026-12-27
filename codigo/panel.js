@@ -11,20 +11,21 @@ async function panel(){document.body.classList.add('nv');$('#novios').hidden=fal
  const copy=async(b,t)=>{const was=b.dataset.t||(b.dataset.t=b.textContent);let ok=true;try{await navigator.clipboard.writeText(t)}catch(e){const i=el('input');i.readOnly=true;i.value=t;(D.open?D:$('#novios')).append(i);i.select();ok=document.execCommand('copy');i.remove()}b.textContent=ok?'Copiado':'No se pudo copiar';setTimeout(()=>b.textContent=was,1800)};
  const answer=g=>g.status=='si'?`${g.count==1?'Viene':'Vienen'} ${g.count} de ${g.seats}`:g.status=='no'?(g.seats>1?'No asisten':'No asiste'):'Por responder';
  const when=g=>g.rt&&g.status!='pendiente'?`. Respondió el ${new Date(g.rt).toLocaleDateString('es',{day:'numeric',month:'long'})}`:'';
- const TABS=[['','Todas'],['pendiente','Por responder'],['si','Asisten'],['no','No asisten']];
+ const TABS=[['','Todos'],['pendiente','Por responder'],['si','Asisten'],['no','No asisten']];
 
  let shownYes=0;const roll=(b,a,z)=>{if(calm)return;const t0=performance.now(),f=()=>{const k=clamp((performance.now()-t0)/1100),v=Math.round(a+(z-a)*(1-Math.pow(1-k,3)));b.textContent=v;if(k<1&&b.isConnected)requestAnimationFrame(f);else b.textContent=z};b.textContent=a;requestAnimationFrame(()=>requestAnimationFrame(f))};
  /* borrar: el agua se lleva la fila en granos de arena */
  const erase=id=>new Promise(ok=>{const e=$(`#n-list [data-id="${id}"]`);if(!e||calm)return ok();const r=e.getBoundingClientRect(),h=r.height;if(r.bottom<0||r.top>innerHeight)return ok();e.classList.add('gone');e.animate({maskPosition:['100% 0','0% 0'],webkitMaskPosition:['100% 0','0% 0']},{duration:620,easing:'ease-in-out',fill:'forwards'});for(let k=0;k<9;k++)setTimeout(()=>burst(26,()=>({x:r.left+(k+Math.random())*r.width/9,y:r.top+Math.random()*h,z:0,vx:rnd(20,110),vy:rnd(-20,60),vz:rnd(30,130),f:1.6,l:rnd(.5,1.2),q:1.5,s:rnd(.8,2.2),a:0,w:0,g:1,c:SANDC[Math.random()*5|0]})),k*60);setTimeout(()=>{e.animate([{height:h+'px'},{height:0}],{duration:320,easing:'cubic-bezier(.3,0,.2,1)',fill:'forwards'}).finished.then(ok)},560)});
 
  /* ---- lista ---- */
+ /* las cifras siempre son personas, nunca invitaciones: Todos = Por responder + Asisten + No asisten. Quien viene a medias aparece también en No asisten */
  function draw(){const L=[...rows.values()].sort((a,b)=>a.name.localeCompare(b.name,'es')),sum=(k,f)=>L.filter(g=>g.status==k).reduce((s,g)=>s+g[f],0),all=L.reduce((s,g)=>s+g.seats,0),yes=sum('si','count'),out=sum('no','seats')+sum('si','seats')-yes,wait=sum('pendiente','seats');
-  const nb=el('b','',yes);if(shownYes!==yes){roll(nb,shownYes,yes);shownYes=yes}$('#n-total').replaceChildren(nb,el('span','',`${yes==1?'persona confirmada':'personas confirmadas'} de ${all}`));$('#n-bar .si').style.width=(all?yes/all*100:0)+'%';$('#n-bar .no').style.width=(all?out/all*100:0)+'%';
+  const nb=el('b','',yes);if(shownYes!==yes){roll(nb,shownYes,yes);shownYes=yes}$('#n-total').replaceChildren(nb,el('span','',`${yes==1?'confirmada':'confirmadas'} de ${all==1?'1 persona invitada':all+' personas invitadas'}`));$('#n-bar .si').style.width=(all?yes/all*100:0)+'%';$('#n-bar .no').style.width=(all?out/all*100:0)+'%';
   $('#n-left').textContent=!all?'Crea la primera invitación para empezar.':[wait?`${wait==1?'Falta':'Faltan'} ${seats(wait)} por responder.`:'Ya respondieron todos.',out?`${out==1?'No asistirá 1.':`No asistirán ${out}.`}`:''].join(' ').trim();
   const T=$('#n-tabs');if(!T.children.length)T.append(...TABS.map(([k])=>{const b=btn('','',()=>{only=k;draw()});b.append(el('span'),el('b'));return b}));
-  TABS.forEach(([k,t],i)=>{const b=T.children[i],n=k?L.filter(g=>g.status==k).length:L.length;b.children[0].textContent=t;b.children[1].textContent=n;b.setAttribute('aria-pressed',only==k)});
-  const q=plain($('#n-q').value.trim()),V=L.filter(g=>(!only||g.status==only)&&(!q||plain(g.name).includes(q)));$('#n-q').hidden=T.hidden=!L.length;
-  $('#n-empty').hidden=V.length>0;$('#n-empty').textContent=!L.length?'Todavía no hay invitaciones.':q?'Ninguna invitación coincide con esa búsqueda.':'Ninguna invitación en este grupo.';
+  TABS.forEach(([k,t],i)=>{const b=T.children[i],n=[all,wait,yes,out][i];b.children[0].textContent=t;b.children[1].textContent=n;b.setAttribute('aria-pressed',only==k)});
+  const q=plain($('#n-q').value.trim()),IN=g=>!only||g.status==only||only=='no'&&g.status=='si'&&g.count<g.seats,V=L.filter(g=>IN(g)&&(!q||plain(g.name).includes(q)));$('#n-q').hidden=T.hidden=!L.length;
+  $('#n-empty').hidden=false;$('#n-empty').textContent=V.length?`${V.length==1?'1 invitación':V.length+' invitaciones'}${only||q?'':`, ${seats(all)}`}. La concha indica cuántas personas son.`:!L.length?'Todavía no hay invitaciones.':q?'Ninguna invitación coincide con esa búsqueda.':'Ninguna invitación en este grupo.';
   const f=document.activeElement,was=f?.closest?.('.g')&&[f.closest('.g').dataset.id,f.className],old=new Map($$('#n-list .g').map(e=>[e.dataset.id,e]));
   $('#n-list').replaceChildren(...V.map(g=>{const k=JSON.stringify(g);let e=old.get(g.id);if(e?.dataset.k===k)return e;e=row(g);e.dataset.id=g.id;e.dataset.k=k;return e}));
   if(was)$(`#n-list [data-id="${was[0]}"] .${was[1].split(' ')[0]}`)?.focus()}

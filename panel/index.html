@@ -587,7 +587,7 @@ async function panel(){document.body.classList.add('nv');$('#novios').hidden=fal
  if(K&&!window.MOCKAPI){const L=LAST.get();if(L?.length){rows=new Map(L.map(g=>[g.id,g]));$('#n-state').hidden=true;$('#n-app').hidden=false;draw();net('Actualizando…')}}load();
  // si se publicó una versión nueva, el panel instalado se actualiza solo al volver a él
  const renew=async()=>{if(document.hidden||D.open||VERSION[0]=='V')return;try{const v=(await(await fetch('../version.txt',{cache:'no-store'})).text()).trim();if(/^[0-9a-f]{8}$/.test(v)&&v!=VERSION&&!D.open&&sessionStorage.getItem('va-v')!=v){sessionStorage.setItem('va-v',v);location.reload()}}catch(e){}};document.addEventListener('visibilitychange',renew);setTimeout(renew,4000)}
-const VERSION='a23e5aad';
+const VERSION='d8afeb3c';
 
 const ROLE='panel',SRC=ROLE=='panel';
 const WEDDING=Date.UTC(2027,2,13,22,30);               // 13 de marzo de 2027, 4:30 p. m. en Nicaragua (UTC-6)

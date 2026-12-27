@@ -31,7 +31,7 @@ const LIMITE = Date.UTC(2027, 1, 7, 6);
 
 /** Si el enlace del panel se filtra: ejecuta esto y el anterior deja de servir. */
 function cambiarLlave() {
-  PropertiesService.getScriptProperties().deleteProperty('LLAVE').deleteProperty('SUSCRITOS');
+  PropertiesService.getScriptProperties().deleteProperty('LLAVE').deleteProperty('SUSCRITOS').deleteProperty('RECUERDOS');
   preparar();
 }
 
@@ -80,12 +80,14 @@ function doPost(e) {
       if (aviso) try { anotar(aviso); if (typeof avisar === 'function') avisar(aviso); } catch (x) {}
       return json(r);
     }
+    if (typeof invitado === 'function') { const r = invitado(d); if (r) return json(r); }
     const llave = PropertiesService.getScriptProperties().getProperty('LLAVE');
     if (!llave || d.k !== llave) return json({ error: 'llave' });
     if (d.a === 'list') return json({ list: recuerda('filas', filas).map(publico) });
     if (d.a === 'add') return json(conTurno(() => crear(d)));
     if (d.a === 'edit') return json(conTurno(() => editar(d)));
     if (d.a === 'del') return json(conTurno(() => borrar(d)));
+    if (typeof recuerdos === 'function') { const r = recuerdos(d); if (r) return json(r); }
     if (typeof empuje === 'function') return json(empuje(d));
     return json({ error: 'accion' });
   } catch (x) {

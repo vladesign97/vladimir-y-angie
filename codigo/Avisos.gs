@@ -38,11 +38,16 @@ function redactar(a, total) {
   const t = a.nombre + (v ? ' nos acompañan' : ' nos acompaña'), c = a.seats === 1 ? '' : a.n === a.seats ? 'Vienen los ' + a.n + '. ' : (a.n === 1 ? 'Viene 1' : 'Vienen ' + a.n) + ' de ' + a.seats + '. ';
   return { t: t, n: (a.antes ? 'Cambió su respuesta. ' : '') + c + (total === a.n && !a.antes ? '¡La primera confirmación!' : ya) };
 }
+/** Deja la novedad para los teléfonos de los novios y los despierta. */
+function noticia(t, n) {
+  // dentro del turno: dos a la vez dejan dos novedades
+  conTurno(() => { const L = guardado('NOVEDADES') || []; L.push({ t: t, n: n, at: Math.max(Date.now(), L.length ? L[L.length - 1].at + 1 : 0) }); guardado('NOVEDADES', L.slice(-12)); });
+  try { empujar(guardado('SUSCRITOS') || []); } catch (x) {}
+}
 function avisar(a) {
   const total = filas().reduce((s, g) => s + (g.status === 'si' ? g.count : 0), 0), linea = a.nombre + ': ' + a.texto;
-  // dentro del turno: dos respuestas a la vez dejan dos novedades
-  conTurno(() => { const L = guardado('NOVEDADES') || []; L.push(Object.assign(redactar(a, total), { at: Math.max(Date.now(), L.length ? L[L.length - 1].at + 1 : 0) })); guardado('NOVEDADES', L.slice(-12)); });
-  try { empujar(guardado('SUSCRITOS') || []); } catch (x) {}
+  const r = redactar(a, total);
+  noticia(r.t, r.n);
   const p = PropertiesService.getScriptProperties(), url = p.getProperty('CLAUDE_URL'), t = p.getProperty('CLAUDE_TOKEN');
   if (url && t) try {
     UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', muteHttpExceptions: true,

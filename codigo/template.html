@@ -16,6 +16,7 @@
 @supports(height:1dvh){:root{--u:min(100vw / 390,100dvh / 780)}}
 html,body{height:100%;overflow:hidden;background:#79c5ee;color:var(--ink);-webkit-tap-highlight-color:transparent}
 body{position:fixed;inset:0;font-family:Bellefair,Georgia,serif;font-size:calc(var(--u)*20);line-height:1.3;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;overscroll-behavior:none;touch-action:none}
+body:not(.nv) *{touch-action:none}
 img{display:block;pointer-events:none;-webkit-user-drag:none}
 button,a{font:inherit;color:inherit;text-decoration:none;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:calc(var(--u)*2.5) solid var(--deep);outline-offset:calc(var(--u)*4);border-radius:calc(var(--u)*6)}
@@ -23,12 +24,12 @@ button,a{font:inherit;color:inherit;text-decoration:none;background:none;border:
 #beach,#ground,#sea,#fx{position:fixed;inset:0;width:100%;height:100%}
 #beach{object-fit:cover}
 #ground,#sea,#fx{pointer-events:none}
-#sea{z-index:20}#fx{z-index:22}.stage.over{z-index:21;pointer-events:none}
+#mar3{position:fixed;inset:0;width:100%;height:100%;z-index:21;pointer-events:none;visibility:hidden}#foco{position:fixed;inset:0;z-index:20;pointer-events:none;opacity:0;background:radial-gradient(ellipse 72% 60% at 50% 52%,transparent 45%,rgba(40,24,10,.42))}#sea{z-index:20}#fx{z-index:22}.stage.over{z-index:21;pointer-events:none}
 /* lo primero que se ve es agua en movimiento: un mar pequeño arranca antes que todo lo demás y cede el paso al completo */
 #agua{position:fixed;inset:0;z-index:26;overflow:hidden;pointer-events:none;background:#79c5ee}
 #agua canvas{position:absolute;inset:0;width:100%;height:100%}#esp{display:none}
 #agua.fuera{opacity:0;transition:opacity .7s ease-in-out}
-.closed .foot,.closed #e-ask,.closed #sound{display:none}
+.closed .foot,.closed #e-ask,.closed :is(#sound,#share){display:none}
 .stage{position:fixed;left:50%;top:50%;width:calc(var(--u)*390);height:calc(var(--u)*780);transform:translate(-50%,-50%)}
 .scene{position:absolute;inset:0;display:none}
 .scene.on{display:block}
@@ -56,7 +57,7 @@ button,a{font:inherit;color:inherit;text-decoration:none;background:none;border:
 .link{font-size:calc(var(--u)*18.5);min-height:calc(var(--u)*44);padding:0 calc(var(--u)*10);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.28em;text-decoration-color:rgba(15,74,114,.5)}
 .foot{position:absolute;left:0;right:0;top:calc(var(--u)*690);text-align:center;opacity:0;visibility:hidden;transform:translateY(calc(var(--u)*10));transition:opacity .6s,visibility .6s,transform .8s cubic-bezier(.2,.9,.3,1)}
 .foot.show{opacity:1;visibility:visible;transform:none}
-.foot>div:not([hidden]):not(.pair){display:flex;justify-content:center;gap:calc(var(--u)*6)}.foot .link{color:#3a2a18;text-decoration-color:rgba(58,42,24,.5)}
+.foot>div:not([hidden]):not(.pair):not(#f5b){display:flex;justify-content:center;gap:calc(var(--u)*6)}.foot .link{color:#3a2a18;text-decoration-color:rgba(58,42,24,.5)}
 
 /* 1. sobre */
 .env,.fall{position:absolute;left:calc(var(--u)*21);top:calc(var(--u)*250);width:calc(var(--u)*348);height:calc(var(--u)*272);z-index:1}
@@ -92,6 +93,32 @@ button,a{font:inherit;color:inherit;text-decoration:none;background:none;border:
 .palma{position:absolute;width:calc(var(--u)*470);height:calc(var(--u)*620);opacity:.17;pointer-events:none;transform-origin:96% 0;animation:palma 11s ease-in-out infinite alternate;will-change:transform;transition:opacity 1.3s}
 @keyframes palma{0%{transform:rotate(-1.6deg)}35%{transform:rotate(1.3deg) translateX(-1%)}60%{transform:rotate(.2deg)}100%{transform:rotate(2.6deg) translateX(-2%)}}
 @media (prefers-reduced-motion:reduce){.brillo i{animation:none}}
+
+.para{position:absolute;z-index:3;left:calc(var(--u)*40);right:calc(var(--u)*40);top:calc(var(--u)*217);height:calc(var(--u)*42);display:flex;align-items:center;justify-content:center;white-space:nowrap;font:400 calc(var(--u)*33)/1.1 Ephesis,cursive;color:#0c4a78;opacity:.86;rotate:-1.2deg;pointer-events:none;text-shadow:0 calc(var(--u)*.7) 0 rgba(255,255,255,.35)}
+/* de día, de vez en cuando, pasa la sombra de una gaviota; de noche no vuelan */
+#dice{position:fixed;z-index:30;left:50%;top:max(12px,env(safe-area-inset-top));transform:translate(-50%,-8px);width:max-content;max-width:min(66vw,300px);min-height:46px;display:grid;place-items:center;padding:7px 18px 6px;border-radius:23px;background:rgba(255,255,255,.93);color:#0b3a5b;font-size:17px;line-height:1.15;text-align:center;opacity:0;visibility:hidden;transition:opacity .3s,transform .4s,visibility .3s}
+#comp{position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,460px);max-width:none;border:0;padding:26px 20px calc(16px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:#fbfaf6;color:#083552;font-family:Bellefair,serif;text-align:center;box-shadow:0 -8px 40px rgba(40,26,10,.35)}#comp::backdrop{background:rgba(30,40,48,.38)}#comp[open]{animation:sube .38s cubic-bezier(.2,.8,.25,1)}@keyframes sube{from{transform:translateY(100%)}}
+#comp h2{font:400 34px/1.1 Ephesis,cursive;color:#145d93;margin:0 0 18px}#comp .ops{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 6px}#comp .ops>*{display:flex;flex-direction:column;align-items:center;gap:7px;min-height:88px;padding:4px;border:0;background:none;color:inherit;font:400 17px/1.15 Bellefair,serif;text-decoration:none;cursor:pointer}#comp .ops svg{box-sizing:border-box;width:56px;height:56px;padding:14px;border-radius:50%;background:#90d5ff;color:#083552}#comp .ops>:active svg{background:#6fc3f5}#c-x{min-height:48px;margin-top:8px;font-size:19px}
+#dice.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
+#f5b .btn{padding-inline:calc(var(--u)*13);font-size:calc(var(--u)*18)}
+#p2>div:last-child{display:flex;flex-direction:column;align-items:center}#redo,#otra,#luego{font-size:calc(var(--u)*16.5)}#luego{min-height:calc(var(--u)*34)}
+.voz{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*9);width:calc(var(--u)*286);min-height:calc(var(--u)*48);font-size:calc(var(--u)*18.5);line-height:1.12;text-align:left;--a:0}
+.voz[hidden]{display:none}.voz svg{flex:none;width:calc(var(--u)*42);height:calc(var(--u)*42);overflow:visible}.voz span{text-wrap:balance}
+.voz .o{opacity:0;transform-origin:20px 20px;transform:scale(calc(1 + var(--a)*.34));stroke-width:1.2}.voz .o+.o{transform:scale(calc(1 + var(--a)*.2))}.voz.on .o{opacity:calc(.2 + var(--a)*.6)}
+.voz .st,.voz.on .pl{display:none}.voz.on .st{display:inline}
+#carta{height:calc(var(--u)*440)}#carta .pane{justify-content:space-between}
+#m-t{width:100%;flex:1;min-height:0;resize:none;border:0;border-radius:0;outline:0;padding:0 calc(var(--u)*4);font:inherit;font-size:max(16px,calc(var(--u)*20.5));line-height:calc(var(--u)*29);color:#083552;background:repeating-linear-gradient(transparent 0 calc(var(--u)*28),rgba(20,93,147,.24) calc(var(--u)*28) calc(var(--u)*29)) local;user-select:text;-webkit-user-select:text;touch-action:pan-y;overscroll-behavior:contain}
+#m-t::placeholder{color:#4a7c9f;opacity:1}#m-t:focus{background-color:rgba(255,255,255,.34)}
+.firma{display:flex;align-items:baseline;width:100%;gap:calc(var(--u)*8);margin:calc(var(--u)*8) 0 calc(var(--u)*14)}.firma span{flex:none;font-size:calc(var(--u)*18)}
+#m-f{flex:1;min-width:0;border:0;border-bottom:1px solid rgba(20,93,147,.4);border-radius:0;outline:0;padding:0;height:calc(var(--u)*36);background:none;font:400 max(16px,calc(var(--u)*25)) Ephesis,cursive;color:#145d93;user-select:text;-webkit-user-select:text}#m-f:focus{border-bottom-color:#145d93}
+#m-no{font-size:calc(var(--u)*17);line-height:1.15;color:#8a2f1d;margin-bottom:calc(var(--u)*12)}#m-no:empty{display:none}
+.bot{position:absolute;left:0;top:0;width:calc(var(--u)*236);height:calc(var(--u)*62.7);will-change:transform;filter:drop-shadow(calc(var(--u)*3) calc(var(--u)*5) calc(var(--u)*4) rgba(50,34,16,.5))}.bot[hidden],.bot:not(.foto){display:none}
+.bot img{position:absolute;inset:0;width:100%;height:100%;transition:opacity .7s}.bot .lle{opacity:0}.bot.llena .lle{opacity:1}
+#abre{position:absolute;left:calc(var(--u)*30);top:calc(var(--u)*330);width:calc(var(--u)*330);height:calc(var(--u)*170)}#abre[hidden]{display:none}
+#f7b{margin-top:calc(var(--u)*-22)}
+.ave{position:absolute;left:0;top:0;pointer-events:none;will-change:transform;opacity:0}
+.noche .prop,.noche .env>.front{filter:brightness(.9)}.noche .palma{opacity:.10}
+@media (prefers-reduced-motion:reduce){.ave{display:none}}
 
 /* 2. carta */
 .letter{position:absolute;width:calc(var(--u)*371);height:calc(var(--u)*490);background:url(LETTER) center/100% 100%;text-align:center;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:calc(var(--u)*2)}
@@ -150,14 +177,15 @@ button,a{font:inherit;color:inherit;text-decoration:none;background:none;border:
 .pane .btn+.btn{margin-top:calc(var(--u)*14)}
 .stack{width:100%;display:flex;flex-direction:column}
 
-#sound{position:fixed;z-index:30;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:var(--deep);opacity:0;visibility:hidden;transition:opacity .6s}
-#sound.show{opacity:1;visibility:visible}
-#sound svg{width:26px;height:26px;filter:drop-shadow(0 1px 1px rgba(255,255,255,.9))}
+#share{left:max(12px,env(safe-area-inset-left))}#sound{right:max(12px,env(safe-area-inset-right))}
+:is(#sound,#share){position:fixed;z-index:30;top:max(12px,env(safe-area-inset-top));width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:var(--deep);opacity:0;visibility:hidden;transition:opacity .6s}
+:is(#sound,#share).show{opacity:1;visibility:visible}
+:is(#sound,#share) svg{width:26px;height:26px;filter:drop-shadow(0 1px 1px rgba(255,255,255,.9))}
 #sound[aria-pressed=false] .w{display:none}#sound[aria-pressed=true] .x{display:none}
 #turn{position:fixed;inset:0;z-index:40;display:none;place-items:center;align-content:center;gap:14px;text-align:center;font-size:24px;color:#3a2a18;background:var(--sand)}
 #turn svg{width:58px}
 /* iPhone: el dibujo ocupa toda la pantalla, también detrás de la hora y de la barra de Safari */
-html.full{height:var(--fh);overflow:hidden}html.full body{position:relative;inset:auto;height:var(--fh);overflow:hidden}html.full :is(#beach,#ground,#sea,#fx,#agua,.stage){position:absolute}html.full #sound{position:absolute;top:calc(var(--oy) + 12px)}
+html.full{height:var(--fh);overflow:hidden}html.full body{position:relative;inset:auto;height:var(--fh);overflow:hidden}html.full :is(#beach,#ground,#sea,#foco,#mar3,#fx,#agua,.stage){position:absolute}html.full :is(#sound,#share,#dice){position:absolute;top:calc(var(--oy) + 12px)}
 @media(orientation:landscape) and (max-height:480px) and (pointer:coarse){#turn{display:grid}}
 /*PANELCSS*/
 </style>
@@ -177,6 +205,7 @@ html.full{height:var(--fh);overflow:hidden}html.full body{position:relative;inse
    <img class="back" src="BACK" alt="">
    <div class="slot" id="slot" aria-hidden="true"></div>
    <img class="front" src="FRONT" alt="">
+   <p class="para" id="para" aria-hidden="true"></p>
    <div class="flap" id="flap"><img class="face" src="FLAP" alt=""><div class="dim"></div><img class="in" src="FLAPIN" alt=""><div class="half" id="sealT" style="visibility:hidden"><img src="SEALT" alt="" decoding="sync"></div></div>
    <div class="luz" hidden><i></i></div><div class="half whole" id="whole"><img src="SEAL" alt="" decoding="sync"><span class="brillo" hidden><i></i></span></div>
    <button id="seal" aria-label="Romper el sello y abrir la invitación"></button>
@@ -220,7 +249,7 @@ html.full{height:var(--fh);overflow:hidden}html.full body{position:relative;inse
    <p class="where ink"></p>
    <p class="town ink"></p>
   </div></div></div>
-  <div class="foot" id="f4"><div class="pair" id="f4g"><a class="btn sm lugar-b" target="_blank" rel="noopener" hidden>Abrir en el mapa</a><button class="btn sm" id="door" data-next="5">Confirmar asistencia</button></div><div class="pair" id="f4p" hidden><button class="btn sm" data-next="1">Ver desde el inicio</button><button class="btn sm share">Compartir</button></div></div>
+  <div class="foot" id="f4"><div class="pair" id="f4g"><a class="btn sm lugar-b" target="_blank" rel="noopener" hidden>Abrir en el mapa</a><button class="btn sm" id="door" data-next="5">Confirmar asistencia</button></div><div class="pair" id="f4p" hidden><button class="btn sm" id="ini" data-next="1">Ver desde el inicio</button><button class="btn sm" id="mia" hidden>Abrir mi invitación</button></div></div>
  </section>
 
  <section class="scene" id="s5" aria-label="Confirmación de asistencia">
@@ -231,12 +260,13 @@ html.full{height:var(--fh);overflow:hidden}html.full body{position:relative;inse
     <p id="valid" class="ink"></p>
     <div class="shells" id="shells" role="group" aria-label="Lugares reservados"></div>
     <p class="count ink" id="count" aria-live="polite"></p>
-    <div><p id="fail" class="ink" role="alert" hidden>No se pudo enviar. Revisa tu conexión y toca otra vez.</p><button class="btn" id="yes">Confirmar asistencia</button><br><button class="link" id="no" style="margin-top:calc(var(--u)*13)">No podremos asistir</button><p id="hasta"></p></div>
+    <div><p id="fail" class="ink" role="alert" hidden>No hay señal. La respuesta quedó guardada y saldrá sola al volver la conexión.</p><button class="btn" id="yes">Confirmar asistencia</button><br><button class="link" id="no" style="margin-top:calc(var(--u)*13)">No podremos asistir</button><p id="hasta"></p><button class="link" id="luego">Recordármelo</button></div>
    </div>
-   <div class="pane" id="p2" style="justify-content:center;gap:calc(var(--u)*24)" hidden>
+   <div class="pane" id="p2" style="justify-content:center;gap:calc(var(--u)*12)" hidden>
     <h2 class="guest ink" id="sum"></h2>
     <p class="ink" id="how" role="status" style="font-size:calc(var(--u)*23)"></p>
     <div id="when" hidden><div class="date ink" role="text" aria-label="Sábado 13 de marzo de 2027, 4:30 de la tarde"><span>Sábado</span><b>13</b><span>4:30 p. m.</span></div><p class="ink month" aria-hidden="true">de marzo</p><a class="lugar ink" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 30" aria-hidden="true"><path d="M12 1.500C6.200 1.500 2 5.800 2 11.300 2 18.500 12 28.500 12 28.500s10-10 10-17.200C22 5.800 17.800 1.500 12 1.500z" fill="#90d5ff" stroke="currentColor" stroke-width="1.800"/><circle cx="12" cy="11.300" r="3.300" fill="currentColor"/></svg><span class="where"></span><span class="sr">, abrir en el mapa</span></a></div>
+   <div><button class="voz ink" id="v5" type="button" hidden><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" aria-hidden="true"><circle class="o" cx="20" cy="20" r="18"/><circle class="o" cx="20" cy="20" r="14"/><circle cx="20" cy="20" r="12.500" fill="#90d5ff" stroke="none"/><path class="pl" d="M17 14.800v10.400l8.300-5.200z" fill="currentColor" stroke="none"/><path class="st" d="M16.500 15.500h7v9h-7z" fill="currentColor" stroke="none"/></svg><span>Escuchar a Vladimir y Angie</span></button><button class="link" id="redo">Cambiar respuesta</button><button class="link" id="otra" data-next="1" hidden>Ver de nuevo</button></div>
    </div>
    <div class="pane" id="p0" style="justify-content:space-evenly" hidden>
     <h2 class="guest ink" id="no-t"></h2>
@@ -244,12 +274,35 @@ html.full{height:var(--fh);overflow:hidden}html.full body{position:relative;inse
     <a class="btn" id="need" target="_blank" rel="noopener">Escribir a los novios</a>
    </div>
   </div></div></div>
-  <div class="foot" id="f5" style="top:calc(var(--u)*704)"><div id="f5a"><button class="link" data-next="4">Ver fecha y lugar</button><button class="link" data-next="1">Ver desde el inicio</button></div><div id="f5b" hidden><button class="link share">Compartir con un amigo</button><button class="link" id="redo">Cambiar respuesta</button></div><div id="f5c" hidden><button class="link" id="keep">Dejarla como estaba</button></div></div>
+  <div class="foot" id="f5" style="top:calc(var(--u)*704)"><div id="f5a"><button class="link" data-next="4">Ver fecha y lugar</button><button class="link" data-next="1">Ver desde el inicio</button></div><div id="f5b" hidden><div class="pair"><button class="btn sm" id="dejar">Dejarles un mensaje</button><button class="btn sm" id="avisa">Avísenme el día</button></div></div><div id="f5c" hidden><button class="link" id="keep">Dejarla como estaba</button></div></div>
+ </section>
+ <section class="scene" id="s7" aria-label="Un mensaje en una botella">
+  <canvas class="etch" id="e-bot" data-box="15,88,360,92"></canvas>
+  <canvas class="etch" id="e-va" data-box="15,300,360,120"></canvas>
+  <div class="drift"><div class="tilt"><div class="sheet rsvp" id="carta">
+   <form class="pane" id="m1" novalidate>
+    <label class="sr" for="m-t">Mensaje para Vladimir y Angie</label><textarea id="m-t" maxlength="300" placeholder="Queridos Vladimir y Angie…" autocapitalize="sentences"></textarea>
+    <label class="firma ink"><span>Con cariño,</span><input id="m-f" maxlength="40" autocomplete="off" aria-label="Firma"></label>
+    <p id="m-no" role="alert"></p>
+    <button class="btn" id="m-va">Lanzarlo al mar</button>
+   </form>
+   <div class="pane" id="m2" style="justify-content:center;gap:calc(var(--u)*17)" hidden>
+    <h2 class="guest ink" id="m-h"></h2><p class="ink" id="m-p" style="font-size:calc(var(--u)*22)"></p><button class="voz ink" id="v7" type="button" hidden><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" aria-hidden="true"><circle class="o" cx="20" cy="20" r="18"/><circle class="o" cx="20" cy="20" r="14"/><circle cx="20" cy="20" r="12.500" fill="#90d5ff" stroke="none"/><path class="pl" d="M17 14.800v10.400l8.300-5.200z" fill="currentColor" stroke="none"/><path class="st" d="M16.500 15.500h7v9h-7z" fill="currentColor" stroke="none"/></svg><span>Escuchar a Vladimir y Angie</span></button>
+    <a class="btn sm lugar-m" target="_blank" rel="noopener" hidden>Cómo llegar</a><button class="btn" id="m-b" hidden></button>
+   </div>
+  </div></div></div>
+  <button id="abre" aria-label="Abrir la botella" hidden></button>
+  <div class="foot" id="f7" style="top:calc(var(--u)*min(724,var(--h7,724)))"><div id="f7a"><button class="link" data-next="5">Volver</button></div><div id="f7b" hidden><button class="btn sm" data-next="5">Volver</button></div><div id="f7c" hidden><button class="link" id="dejar7">Dejarles un mensaje</button><button class="link" data-next="4">Ver fecha y lugar</button></div></div>
  </section>
 </main>
 <canvas data-v id="sea" aria-hidden="true"></canvas>
-<div class="stage over" data-v aria-hidden="true"><div class="fall"><div class="half" id="sealB"><img src="SEALB" alt="" decoding="sync"></div><canvas id="sealC"></canvas></div></div>
+<div data-v id="foco" aria-hidden="true"></div>
+<canvas data-v id="mar3" aria-hidden="true"></canvas>
+<div class="stage over" data-v aria-hidden="true"><div class="bot" id="bot" hidden><img data-src="BOTV" alt=""><img class="lle" data-src="BOTL" alt=""></div><div class="fall"><div class="half" id="sealB"><img src="SEALB" alt="" decoding="sync"></div><canvas id="sealC"></canvas></div></div>
 <canvas data-v id="fx" aria-hidden="true"></canvas>
+<dialog data-v id="comp" aria-labelledby="c-h"><h2 id="c-h">Compartir la invitación</h2><div class="ops"><a id="c-wa" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.200-3.900A8 8 0 1 1 8.200 19z"/><path d="M9 8.500c-.4 2.800 2.900 6.400 6 6.300l.9-1.600-2-1.200-1 .9c-.9-.4-1.600-1.100-2-2l.9-1-1.100-2z" fill="currentColor" stroke="none"/></svg><span>WhatsApp</span></a><a id="c-sm" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.500c-4.700 0-8.500 3-8.500 6.800 0 2.300 1.400 4.300 3.500 5.500l-.7 3.200 3.600-2c.7.1 1.400.2 2.100.2 4.700 0 8.500-3.100 8.500-6.900S16.700 4.500 12 4.500z"/></svg><span>Mensaje</span></a><a id="c-tg" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.500 4.500L3.500 11.300l5 1.900 1.900 5.600 2.700-3.300 4.600 3.300z"/><path d="M8.500 13.200l7.500-5-5.500 6.600"/></svg><span>Telegram</span></a><a id="c-fb" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.800"/><path d="M12.800 20.500v-8.600c0-1.700.8-2.600 2.700-2.500M9.800 13.300h5"/></svg><span>Facebook</span></a><a id="c-ma" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.500 6h17v12h-17zM3.500 6.500l8.500 6.700 8.500-6.700"/></svg><span>Correo</span></a><button id="c-co" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.700 0l3-3A4 4 0 0 0 13 5.300l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3A4 4 0 0 0 11 18.700l1-1"/></svg><span>Copiar enlace</span></button></div><button id="c-x" class="link" type="button">Cerrar</button></dialog>
+<button data-v id="share" class="share" aria-label="Compartir la invitación"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14.500V3.500M8.300 7 12 3.300 15.700 7"/><path d="M8 10.500H6.500a1.500 1.500 0 0 0-1.500 1.500v7a1.500 1.500 0 0 0 1.500 1.500h11a1.500 1.500 0 0 0 1.500-1.500v-7a1.500 1.500 0 0 0-1.500-1.500H16"/></svg></button>
+<p data-v id="dice" role="status"></p>
 <button data-v id="sound" aria-label="Música y sonido del mar" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/><path class="w" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.700 7.700 0 0 1 0 11"/><path class="x" d="m16 9.500 5 5m0-5-5 5"/></svg></button>
 <div data-v id="turn" role="status"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="15" y="6" width="18" height="34" rx="4"/><path d="M38 14a18 18 0 0 1 3 15m0 0 3.500-4M41 29l-5-2.500"/></svg><p>Gira tu teléfono para ver la invitación</p></div>
 <!--PANEL-->

@@ -5,24 +5,25 @@ R=lambda p:open(p,encoding='utf-8').read()
 chars=''.join(chr(c) for c in range(32,127))+'áéíóúñÁÉÍÓÚÑüÜ¡¿−…'
 FONTS=(('Ephesis-Regular','Ephesis',400),('Bellefair','Bellefair',400),('Kalam700','KalamSand',700))
 for f,_,_ in FONTS:subprocess.run(['python3','-m','fontTools.subset',f'fonts/{f}.ttf',f'--text={chars}','--flavor=woff2',"--layout-features=*",f'--output-file=fonts/{f}.woff2'],check=True)
-IMG=dict(SAND='sand',SHELL='shell',STAR='star',GLASS='glass',BACK='env-back',FRONT='env-front',FLAPIN='flap-in',FLAP='flap',SEAL='seal',SEALT='seal-t',SEALB='seal-b',ENVSH='env-sh')
+IMG=dict(SAND='sand',SHELL='shell',STAR='star',GLASS='glass',BACK='env-back',FRONT='env-front',FLAPIN='flap-in',FLAP='flap',SEAL='seal',SEALT='seal-t',SEALB='seal-b',ENVSH='env-sh',BOTV='botella-vacia',BOTL='botella')
 URL=dict(LETTER='card-l',PLACE='card-p',PAPER='paper',RSVP='card-r',GLASSW='glass-w',GLASSS='glass-s',GLASSR='glass-s2',FOTO='card-f',SAND='sand')
 # las fotos del pase van en fotos/ (se ordenan por nombre). Mientras no estén, el sitio usa la única que hay
 import glob
 FOTOS=sorted(glob.glob('fotos/*.webp'))
 API=R('nube/api.txt').strip() if os.path.exists('nube/api.txt') else ''
 SITE='https://vladesign97.github.io/vladimir-y-angie/'
+VOCES='const VOCES=true' in R('mensaje.js')
 MIME=dict(webp='image/webp',woff2='font/woff2',mp3='audio/mpeg')
 def page(ref,head=''):
     css=''.join(f'@font-face{{font-family:"{n}";src:url({ref(f"fonts/{f}.woff2")}) format("woff2");font-weight:{w};font-display:block}}\n' for f,n,w in FONTS)
     h=R('template.html')
-    for k,v in (('/*FONTS*/',css),('/*AGUA*/',R('agua.js')),('/*CODEC*/',R('codec.js')),('/*PANELCSS*/',R('panel.css')),('<!--PANEL-->',R('panel.part.html').strip()),('/*PANELJS*/',R('panel.js')),('/*APP*/',R('app.js')),('<!--HEAD-->',head)):
+    for k,v in (('/*FONTS*/',css),('/*AGUA*/',R('agua.js')),('/*CODEC*/',R('codec.js')),('/*PANELCSS*/',R('panel.css')),('<!--PANEL-->',R('panel.part.html').strip()),('/*PANELJS*/',R('panel.js')),('/*APP*/',R('app.js')),('/*MENSAJE*/','const LIBRO=null;\n'+R('botella.js')+R('mensaje.js')),('<!--HEAD-->',head)):
         assert k in h,k
         h=h.replace(k,v)
     for k,f in IMG.items():h=h.replace(f'src="{k}"',f'src="{ref(f"assets/{f}.webp")}"')
     for k,f in URL.items():h=h.replace(f'url({k})',f'url({ref(f"assets/{f}.webp")})')
     h=h.replace("'LASFOTOS'",','.join(repr(ref(p)) for p in (FOTOS or ['assets/couple.webp']))).replace('src="ESPUMA"','src="data:image/webp;base64,'+base64.b64encode(open('assets/espuma-s.webp','rb').read()).decode()+'"')
-    return h.replace('BRUSH64',base64.b64encode(open('v3/roce.mp3','rb').read()).decode()).replace('FOAMIMG',ref('assets/foam.webp')).replace('GRAINIMG',ref('assets/grain.webp')).replace('TUNEURL',ref('audio/uno-tres-tres.mp3')).replace('APIURL',API)
+    return h.replace('BRUSH64',base64.b64encode(open('v3/roce.mp3','rb').read()).decode()).replace('FOAMIMG',ref('assets/foam.webp')).replace('GRAINIMG',ref('assets/grain.webp')).replace('VOZSI',ref('assets/voz-si.mp3') if VOCES else '').replace('VOZNO',ref('assets/voz-no.mp3') if VOCES else '').replace('VOZDIA',ref('assets/voz-dia.mp3') if VOCES else '').replace('BOTLUZ',ref('assets/bot-luz.webp')).replace('BOTCIELO',ref('assets/bot-cielo.webp')).replace('CARDIMG',ref('assets/card-r.webp')).replace('TUNEURL',ref('audio/uno-tres-tres.mp3')).replace('APIURL',API)
 as_panel=lambda h:h.replace("'PANEL'!='1'",'false').replace("'PANEL'=='1'",'true').replace('A=window.AG={t0','A=window.AG={panel:1,t0').replace("const ROLE='invitacion'","const ROLE='panel'").replace('<title data-v>Vladimir & Angie: nos casamos','<title data-v>Invitados: Vladimir & Angie')
 # --- nube
 def ext(pre):
@@ -34,7 +35,17 @@ og=f'<link rel="canonical" href="{SITE}">'+''.join(f'<meta property="og:{k}" con
 # lo que se ve primero se pide desde la cabecera, a la vez que la página
 FIRST=lambda p:''.join(f'<link rel="preload" as="fetch" crossorigin href="{ext(p)("assets/"+f+".webp")}">' for f in ('foam','grain'))
 open('site/index.html','w').write(page(ext(''),icon('')+FIRST('')+og));PH=icon('../')+'<link rel="manifest" href="app.webmanifest"><meta name="apple-mobile-web-app-title" content="Invitados">'
-open('site/panel/index.html','w').write(as_panel(page(ext('../'),PH)));V=hashlib.sha1((R('site/index.html')+R('site/panel/index.html')+R('sw.js')).encode()).hexdigest()[:8]
+open('site/panel/index.html','w').write(as_panel(page(ext('../'),PH)));
+shutil.copy('sw-invitado.js','site/sw.js');[shutil.copy(f,'site/'+f) for f in ('boda.ics','recordar.ics')]
+# el libro es la misma página con otro papel: hereda el mar, la arena, la botella y cada cambio que se haga en la invitación
+def libro(ref,head=''):
+    h=page(ref,head)
+    for a,b in (("const ROLE='invitacion'","const ROLE='libro'"),('const LIBRO=null;',R('libro.js')),('<body>','<body class="libro">'),('</style>',R('libro.css').replace('SANDL',ref('assets/sand-l.webp')).replace('ROLLOL',ref('assets/rollo.webp')).replace('LAZOL',ref('assets/lazo.webp')).replace('CARDL',ref('assets/card-r.webp'))+'</style>'),('<title data-v>Vladimir & Angie: nos casamos','<title data-v>Palabras que trajo el mar: Vladimir & Angie'),('Una invitación que trae el mar. 13 de marzo de 2027.','Los mensajes de quienes nos quieren, en una botella.')):
+        assert a in h,a
+        h=h.replace(a,b,1)
+    return h
+os.makedirs('site/recuerdos',exist_ok=True);open('site/recuerdos/index.html','w').write(libro(ext('../'),icon('../')+FIRST('../')))
+V=hashlib.sha1((R('site/recuerdos/index.html')+R('site/sw.js')+R('site/index.html')+R('site/panel/index.html')+R('sw.js')).encode()).hexdigest()[:8]
 h=R('site/panel/index.html').replace('VERSIONID',V);open('site/panel/index.html','w').write(h);open('site/version.txt','w').write(V)
 shutil.copy('sw.js','site/panel/sw.js');open('site/panel/app.webmanifest','w').write(R('app.webmanifest').replace('ICONSIZE','180x180'));open('site/.nojekyll','w').write('')
 for f in os.listdir('site/a'):
@@ -51,16 +62,25 @@ for n,(x,nm,s) in FAM.items():
 open('dist/panel-prueba.html','w').write(as_panel(t).replace("'use strict';","'use strict';"+MOCK,1).replace("K=store.get()","K='a'.repeat(64)"))
 
 # --- vista previa: tiempo real, sin tocar la hoja de los novios; las respuestas quedan solo en ese navegador
-LUG=lambda u:'window.LUGAR='+R('nube/lugar.json').strip()+f";window.PUBURL=new URL('{u}',location.href).href;"
+LUG=lambda u:'window.LUGAR='+R('nube/lugar.json').strip()+f";window.PUBURL=new URL('{u}',location.href).href;window.COMPURL='{SITE}';"
 KEEP=lambda u:";"+LUG(u)+"{const k='va-previa';try{for(const [a,b] of JSON.parse(localStorage.getItem(k)||'[]'))MDB.set(a,b)}catch(e){}const f=MOCKAPI;window.MOCKAPI=async o=>{try{for(const [a,b] of JSON.parse(localStorage.getItem(k)||'[]'))MDB.set(a,b)}catch(e){}const r=await f(o);try{localStorage.setItem(k,JSON.stringify([...MDB]))}catch(e){}return r}};"
 SEED=''.join(f"MDB.set({x!r},{{id:{x!r},code:'P{i}',name:{nm!r},seats:{s},status:'pendiente',count:0,rt:0,at:{i}}});" for i,(k,(x,nm,s)) in enumerate(FAM.items()) if s and k!='-anulada')
 # previa/ carga igual que la web (archivos aparte); revision/ lleva cada página completa en un solo archivo
 shutil.rmtree('previa',ignore_errors=True);os.makedirs('previa/panel');os.makedirs('revision',exist_ok=True);shutil.copytree('site/a','previa/a')
 def demo(h,u,x=None):
-    h=h.replace("'use strict';","'use strict';"+MOCK+SEED+KEEP(u),1)
+    h=h.replace("'use strict';","'use strict';"+MOCK+SEED+(R('mensajes-prueba.js') if x is None else '')+KEEP(u),1)
     return as_panel(h).replace("K=store.get()","K='a'.repeat(64)") if x is None else h.replace('decodeInvite(location.hash)',f"decodeInvite({x!r})",1)
 W=page(ext(''),icon(''))
+os.makedirs('previa/recuerdos',exist_ok=True)
+for r,o in ((ext('../'),'previa/recuerdos/index.html'),(inl,'revision/libro.html')):open(o,'w').write(libro(r).replace("'use strict';","'use strict';"+MOCK+SEED+R('mensajes-prueba.js'),1))
 for n,(x,nm,s) in FAM.items():
     f={'':'index','-1':'una-persona','-12':'doce','-anulada':'anulada','-general':'sin-enlace','-mala':'incompleta'}[n]
     open(f'previa/{f}.html','w').write(demo(W,'sin-enlace.html',x));open(f"revision/{'familia' if f=='index' else f}.html",'w').write(demo(t,'sin-enlace.html',x))
-open('previa/panel/index.html','w').write(demo(page(ext('../'),icon('../')),'../sin-enlace.html'));open('revision/panel.html','w').write(demo(t,'sin-enlace.html'))
+# etapas y horas que todavía no llegan, para poder verlas hoy: la víspera, el día, después de la boda, el atardecer y la noche
+X,NM,ST=FAM['']
+for f,(cuando,hora,st) in {'noche':('Date.now()',21,'pendiente'),'atardecer':('Date.now()',17.6,'pendiente'),'dia-boda':('Date.UTC(2027,2,13,16,12)',10.2,'si'),'cuenta-final':('Date.UTC(2027,2,13,22,29,20)',16.5,'si'),'aviso-plazo':('Date.UTC(2027,1,5,16)',10,'pendiente'),'aviso-hora':('Date.UTC(2027,2,13,22,31)',16.5,'si'),'despues':('Date.UTC(2027,3,2,17)',11,'si')}.items():
+    for base,out in ((W,'previa'),(t,'revision')):
+        h=demo(base,'sin-enlace.html',X).replace('<script data-v>',f"<script data-v>window.PRUEBA={{ahora:{cuando},hora:{hora},aviso:{str(f[:5]=='aviso').lower()}}};",1)
+        h=h.replace("'use strict';"+MOCK+SEED+KEEP('sin-enlace.html'),"'use strict';"+MOCK+SEED+LUG('sin-enlace.html')+(f"MDB.get({X!r}).status='si';MDB.get({X!r}).count=4;MDB.get({X!r}).rt=1;" if st=='si' else ''),1)
+        open(f'{out}/{f}.html','w').write(h)
+open('previa/panel/index.html','w').write(demo(page(ext('../'),icon('../')),'../sin-enlace.html'));open('revision/panel.html','w').write(demo(t,'sin-enlace.html').replace("'../recuerdos/'","'libro.html'"))

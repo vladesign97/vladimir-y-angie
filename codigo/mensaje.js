@@ -1,0 +1,90 @@
+/* ---------- voz, botella y avisos para los invitados ---------- */
+/* aviso corto entre los dos íconos de arriba */
+let diceT;const decir=(t,ms=3200)=>{const d=$('#dice');d.textContent=t;d.classList.add('on');clearTimeout(diceT);diceT=setTimeout(()=>d.classList.remove('on'),ms)};
+
+/* la voz de los dos: se turnan para dar las gracias. La música baja mientras hablan y lo que dicen también se lee */
+/* por ahora la invitación va sin las voces; con true vuelven los botones y los audios */
+const VOCES=false;const VOZ={si:'VOZSI',no:'VOZNO',dia:'VOZDIA'},DICHO={
+ si:[[0,'¡Hola! Somos Vladimir…'],[1.9,'…¡y Angie!'],[3,'¡Qué alegría recibir ese sí!'],[5.3,'Gracias, de verdad.'],[7.3,'Tener cerca a la gente que queremos…'],[9.4,'es lo más bonito de ese día.'],[11.65,'Gracias por ser parte de nuestra historia.'],[14.2,'¡Nos vemos frente al mar!']],
+ no:[[0,'Hola, somos Vladimir…'],[1.7,'…y Angie.'],[2.9,'Gracias por avisarnos, de corazón.'],[5.75,'Ese día nos va a hacer falta un abrazo…'],[8.1,'pero sabemos que el cariño llega desde donde sea.'],[11.5,'Ya habrá otro día para celebrarlo juntos.'],[14.3,'Un abrazo enorme.']],
+ dia:[[0,'Llegó el día…'],[1.6,'¡hoy nos casamos!'],[3.7,'Soñamos tanto con este momento…'],[6.2,'y qué lindo es poder compartirlo.'],[8.75,'La ceremonia empieza a las 4:30 de la tarde, frente al mar.'],[13.4,'Con todo nuestro amor…'],[15.55,'¡ya casi nos vemos!']]};
+let voz=null,dicho_=null;const vozB={},vozPide=k=>!VOCES?Promise.reject(0):vozB[k]||(vozB[k]=bytes(VOZ[k]).catch(e=>{vozB[k]=null;throw e}));
+const vozPinta=()=>$$('.voz').forEach(b=>{const on=voz&&voz.k==b.dataset.k&&!b.hidden;b.classList.toggle('on',!!on);if(!on)b.style.setProperty('--a',0);const t=on?voz.txt||'Un momento…':'Escuchar a Vladimir y Angie',s=b.lastChild;if(s.textContent!=t)s.textContent=t;b.setAttribute('aria-label',on?'Detener la voz de Vladimir y Angie':'Escuchar a Vladimir y Angie')});
+function callar(){const v=voz;if(!v)return;voz=null;duck=1;if(v.s){const t=ac.currentTime;v.s.onended=null;v.g.gain.setTargetAtTime(0,t,.09);try{v.s.stop(t+.5)}catch(e){}}vozPinta()}
+/* sola (auto) solo habla si el invitado ya tenía el sonido encendido; con el botón, habla siempre */
+async function hablar(k,auto){if(!VOCES)return;callar();if(!ac){if(auto)return;startSound()}if(!ac||auto&&(muted||ac.state!='running'))return;if(!auto){wake();if(muted){muted=false;lit();master.gain.setTargetAtTime(1,ac.currentTime,.1)}}
+ const me=voz={k};vozPinta();let b;try{b=await ac.decodeAudioData((await cap(vozPide(k),12000,()=>{throw Error('lento')})).slice(0))}catch(e){if(voz==me){voz=null;vozPinta();if(!auto)decir('El audio no cargó. Inténtalo otra vez.')}return}
+ if(voz!=me)return;const s=ac.createBufferSource(),g=ac.createGain(),an=ac.createAnalyser(),A=new Uint8Array(an.fftSize=512);s.buffer=b;s.connect(g).connect(an).connect(master);const t0=ac.currentTime+.35;Object.assign(me,{s,g});duck=.26;s.start(t0);s.onended=()=>{if(voz==me)callar()};
+ let a=0;const paso=()=>{if(voz!=me)return;const t=ac.currentTime-t0,L=DICHO[k];let x='';for(const [q,w] of L)if(t>=q-.05)x=w;x=x||L[0][1];if(x!=me.txt){me.txt=x;vozPinta()}an.getByteTimeDomainData(A);let m=0;for(const v of A)m=Math.max(m,Math.abs(v-128));a+=(Math.min(1,m/62)-a)*.25;if(!calm)$$('.voz.on').forEach(b=>b.style.setProperty('--a',a.toFixed(3)));requestAnimationFrame(paso)};paso()}
+$$('.voz').forEach(b=>b.onclick=()=>voz?.k==b.dataset.k?callar():hablar(b.dataset.k));
+/* qué audio toca según la respuesta y el momento; después de la boda, ninguno */
+const vozToca=()=>!VOCES||!done||after()?null:done=='no'?'no':NOW()>=WEDDING?null:today()?'dia':'si';
+function voz5(){const b=$('#v5'),k=vozToca();if(voz&&voz.k!=k)callar();b.dataset.k=k||'';b.hidden=!k}
+function agradecer(){const k=vozToca();if(!k||tarde||dicho_==k)return;dicho_=k;vozPide(k).catch(()=>{});setTimeout(()=>{if(scene==5&&!edit&&vozToca()==k)hablar(k,true)},1300)}
+
+/* cada invitación manda un solo mensaje. Se recuerda en el teléfono y, si escribieron desde otro, lo dice la nube */
+const YA7={k:()=>'va-m:'+G?.hash,hay(){try{return !!G&&!!localStorage.getItem(this.k())}catch(e){return false}},pon(){if(VER||!G)return;try{localStorage.setItem(this.k(),1);localStorage.removeItem('va-b:'+G.hash)}catch(e){}this.pinta()},pinta(){const h=this.hay();$('#dejar').hidden=h;$('#dejar7').hidden=h||!done},
+ async mira(){if(!G||VER||this.hay()||this.v)return;this.v=1;try{if((await api({a:'dejo',id:G.hash},15000)).ya)this.pon()}catch(e){this.v=0}}};
+/* ---- la botella: lleva las palabras de los invitados a los novios, y trae las de los novios a los invitados ---- */
+const AVISO=ROLE!='panel'&&(/[?&]aviso\b/.test(location.search)||!!window.PRUEBA?.aviso);if(AVISO)try{history.replaceState(history.state,'',location.pathname+location.search.replace(/([?&])aviso\b(=[^&]*)?&?/,'$1').replace(/[?&]$/,'')+location.hash)}catch(e){}
+const CARTA7=[27,198,336,394,.7,.24,23];let modo='escribir',lee=null,lanzando=false;REST[7]=[CARTA7];
+const botT=(x,y,r,s=1)=>`translate(${(x-118)*U}px,${(y-31.4)*U}px) rotate(${r}deg) scale(${s})`,BOTE={escribir:[186,644,-5,1.18],leer:[188,418,-13,1.46],abierta:[186,644,-5,1.18]};
+const bote=()=>{const b=$('#bot'),q=BOTE[modo];if(q)b.style.transform=botT(...q)};
+/* qué trae la botella hoy: el recordatorio antes de la fecha límite, el día de la boda o el momento en que empieza */
+function momento(av){if(!G||dead||after())return null;if(today())return done=='no'?av?'lejos':null:done!='si'?null:NOW()>=WEDDING?'hora':'dia';return av&&!done&&!shut()?'plazo':null}
+const toca7=()=>{const m=momento(AVISO&&!toca7.ya),k='va-d:'+m;if(!m)return null;try{if(!(AVISO&&!toca7.ya)&&sessionStorage.getItem(k))return null;sessionStorage.setItem(k,1)}catch(e){}toca7.ya=true;return m};
+const LEER={plazo:()=>[plural?'¿Nos acompañan?':'¿Nos acompañas?',`Ya casi cerramos la lista y nos falta saber de ${plural?'ustedes':'ti'}. ${plural?'Pueden':'Puedes'} responder hasta el ${CIERRE}.`,'Confirmar asistencia',()=>go(5)],
+ dia:()=>['Hoy es el día',`Nos casamos a las 4:30 de la tarde y ${plural?'los':'te'} esperamos con el corazón lleno.`],
+ hora:()=>['Llegó la hora',`El mar ya está en su lugar y nosotros también. Gracias por acompañarnos a decir que sí.`],
+ lejos:()=>['Hoy nos casamos',`Aunque ${plural?'no puedan':'no puedas'} estar, ${plural?'los':'te'} llevamos con nosotros. Gracias por el cariño.`,...YA7.hay()?[]:['Dejarnos un mensaje',()=>irBotella('escribir')]]};
+/* quien ya respondió llega a su tarjeta, salvo que hoy la botella traiga algo */
+const llega=()=>{const m=toca7();if(m){lee=m;irBotella('leer')}else go(5)};
+const irBotella=m=>{if(busy||lanzando)return;modo=m;go(7)};
+function carta7(){if(LIBRO)return LIBRO.carta();lee=lee||momento(true)||'dia';if(lee=='dia'&&NOW()>=WEDDING)lee='hora';const [h,p,t,f]=LEER[lee]();$('#m-h').textContent=h;fit($('#m-h'),54,275,30);$('#m-p').textContent=p;const m=$('#m-b');m.hidden=!t;m.textContent=t||'';m.onclick=f;const v=$('#v7');v.hidden=!VOCES||lee!='dia';v.dataset.k='dia';if(lee=='dia')vozPide('dia').catch(()=>{});
+  const l=$('.lugar-m');l.hidden=!(place?.m&&(lee=='dia'||lee=='hora'));if(place?.m)l.href=place.m}
+/* se prepara con la escena tapada por el mar */
+function botella(){pon3().catch(e=>{console.warn(e);bote3(false)});REST[7]=modo=='escribir'||modo=='abierta'?[CARTA7]:[];const b=$('#bot'),c=$('#carta');for(const e of [b,c])e.getAnimations().forEach(a=>a.cancel());$$('#bot img').forEach(i=>{if(!i.getAttribute('src'))i.src=i.dataset.src});
+ b.hidden=modo=='enviado';b.classList.toggle('foto',!B3?.on);b.style.opacity='';b.classList.toggle('llena',modo=='leer');bote();c.style.visibility=modo=='escribir'||modo=='abierta'?'':'hidden';$('#m1').hidden=modo!='escribir';$('#m2').hidden=modo!='leer'&&modo!='abierta';$('#abre').hidden=modo!='leer';
+ $('#f7a').hidden=modo!='escribir';$('#f7b').hidden=modo!='enviado';$('#f7c').hidden=modo!='abierta';YA7.pinta();$('#m-no').textContent='';
+ if(modo=='escribir'){let d={};try{d=JSON.parse(localStorage.getItem('va-b:'+G?.hash))||{}}catch(e){}$('#m-t').value=d.t||'';$('#m-f').value=d.f||G?.name||'';$('#m-va').disabled=false}
+ if(modo=='leer'||modo=='abierta')carta7();LIBRO?.escena();
+ if(!calm&&modo!='enviado'&&!B3?.ok){const [x,y,r,s]=BOTE[modo];b.animate(path(k=>{const e=e5(k),w=Math.exp(-3.4*k)*(1-k);return{opacity:clamp(k*5),transform:botT(x+26*w*Math.cos(k*7),y-74*(1-e)+5*w*Math.sin(k*16),r+13*w*Math.sin(k*11+1),s)}},60),{duration:2300,easing:'linear'})}}
+/* la escena en 3D se prepara mientras el mar todavía tapa la playa */
+HINT[7]=()=>{const y=OY?80:0;if(LIBRO)return LIBRO.arena(y);if(modo=='enviado'){etch('#e-bot',[]);etch('#e-va',[['Ya va en camino',43,48],['Gracias por esas palabras',25,92]])}else{etch('#e-va',[]);etch('#e-bot',modo=='leer'?[['Una botella',40,y?70:44],['Tócala para abrirla',24,y?92:76]]:modo=='escribir'?[['Un mensaje al mar',38,y||52]]:[['Desde la playa',38,y||52]])}bote()};
+/* el papel se enrolla y se desenrolla: se aplasta en un cilindro mientras viaja entre la hoja y la botella */
+const rollo=(x,y,r)=>k=>{const a=sm(0,.62,k),b=sm(.42,1,k);return{transform:`translate(${(x-195)*b*U}px,${(y-394)*b*U}px) rotate(${(r-.7)*b}deg) scale(${1-.56*b},${1-.915*a-.03*b})`,filter:`brightness(${1-.10*Math.sin(Math.PI*Math.min(1,a*1.1))})`,opacity:1-sm(.90,1,k)}};
+const papel=()=>noise([[0,2400,.05,2600,.8],[.18,3100,.04,3000,.8],[.42,2100,.05,2400,.8]]),corcho=()=>{noise([[0,520,.34,260,3],[.012,1250,.16,160,4],[.09,3000,.025,2200,1]]);buzz(14)};
+async function abrir_(){if(busy||modo!='leer')return;if(B3?.on)return abrir3();busy=true;const c=$('#carta'),b=$('#bot'),[x,y,r,s]=BOTE.leer,[X,Y,R]=BOTE.abierta;$('#abre').hidden=true;corcho();fadeL('#e-bot');shock(x,y,60);
+ burst(26,()=>({x:VW/2+rnd(-110,110)*U,y:VH/2+(y-390+rnd(8,26))*U,z:0,vx:rnd(-60,60)*U,vy:rnd(-20,50)*U,vz:rnd(40,140)*U,f:2.2,l:rnd(.5,1.2),q:2,s:rnd(.7,1.8)*U,a:0,w:0,g:1,c:SANDC[Math.random()*5|0]}));
+ modo='abierta';carta7();await anim(b,[{transform:botT(x,y,r,s)},{transform:botT(x+8,y-6,r+5,s)},{transform:botT(x-5,y,r-3,s)},{transform:botT(x,y,r,s)}],{duration:420});const f=rollo(X,Y,R);const p2=$(LIBRO?'#m1':'#m2');p2.hidden=false;p2.style.opacity=0;await anim(b,path(k=>{const e=e5(k);return{transform:botT(x+(X-x)*e,y+(Y-y)*e,r+(R-r)*e+4*Math.sin(k*9)*(1-k),s+(1-s)*e)}},40),{duration:760,easing:'linear'});
+ b.classList.remove('llena');c.style.visibility='';papel();await anim(c,path(k=>f(1-k),50),{duration:1350,easing:'linear'});for(const e of [b,c])e.getAnimations().forEach(a=>a.cancel());bote();p2.style.opacity='';p2.animate([{opacity:0},{opacity:1}],{duration:calm?1:500});
+ REST[7]=[CARTA7];seat(7,200);HINT[7]();$('#f7a').hidden=$('#f7b').hidden=true;$('#f7c').hidden=false;$('#f7').classList.add('show');busy=false;if(lee=='dia')setTimeout(()=>scene==7&&modo=='abierta'&&hablar('dia'),500)}
+$('#abre').onclick=abrir_;
+/* lanzar: el papel entra en la botella, la ola la recoge y se la lleva mar adentro */
+async function zarpar(){if(B3?.on)return zarpar3();busy=true;$('#f7').classList.remove('show');const c=$('#carta'),b=$('#bot'),[x,y,r]=BOTE.escribir;fadeL('#e-bot');dvT=dpT=0;papel();await anim(c,path(rollo(x,y,r),50),{duration:1300,easing:'linear'});c.style.visibility='hidden';$('#m-t').value='';c.getAnimations().forEach(a=>a.cancel());b.classList.add('llena');corcho();
+ await anim(b,[{transform:botT(x,y,r)},{transform:botT(x,y+2,r-4,1.02)},{transform:botT(x,y,r+2)},{transform:botT(x,y,r)}],{duration:460});await wait(350);
+ const sube=surge(FULL(),2.9);const flota=(async()=>{await wait(1700);await anim(b,path(k=>{const t=k*6.6,q=sm(.0,.12,k),e=sm(.16,1,k);return{transform:botT(x+q*(34*Math.sin(t*.8)*(1-e*.5)+70*e*e),y-q*12-820*e*e,r+q*(9*Math.sin(t*1.7+.4)+16*e),1+.05*q*Math.sin(t*2.1)-.22*e)}},90),{duration:4900,easing:'linear'});b.hidden=true})();
+ await sube;grit=null;sandClear();clearL();modo='enviado';REST[7]=[];settle(7);dv=dp=0;$('#m1').hidden=true;$('#f7a').hidden=$('#f7c').hidden=true;$('#f7b').hidden=false;await nap();HINT[7]();await wait(1500);const baja=surge(null,4.4);await wait(3000);$('#f7').classList.add('show');busy=false;flota.catch(()=>{});await baja}
+const borrador=()=>{if(G&&!VER)try{localStorage.setItem('va-b:'+G.hash,JSON.stringify({t:$('#m-t').value,f:$('#m-f').value}))}catch(e){}};let bT;for(const e of [$('#m-t'),$('#m-f')])e.addEventListener('input',()=>{$('#m-no').textContent='';clearTimeout(bT);bT=setTimeout(borrador,400)});
+let sobreId=null;
+$('#m1').onsubmit=async e=>{e.preventDefault();if(lanzando||busy||!G)return;const T=$('#m-t'),t=T.value.trim(),f=$('#m-f').value.trim()||G.name,no=$('#m-no'),b=$('#m-va');if(!t){no.textContent='Falta escribir el mensaje.';T.focus();return}
+ document.activeElement?.blur?.();lanzando=true;b.disabled=true;b.textContent='Lanzando…';clearTimeout(bT);borrador();/* la misma marca en cada intento: repetirlo nunca deja dos mensajes iguales */sobreId=sobreId||Date.now().toString(36)+Math.random().toString(36).slice(2,8);let r;
+ for(let i=0;i<3&&!r;i++)try{r=VER?{ok:true}:await api({a:'msj',id:G.hash,u:sobreId,t,f},20000)}catch(e){if(i<2)await new Promise(k=>setTimeout(k,1200*(i+1)))}
+ b.textContent='Lanzarlo al mar';b.disabled=false;lanzando=false;if(!r){no.textContent='No hay señal. El mensaje sigue aquí: prueba otra vez.';return}if(r.gone){take(r);return}if(r.lleno){YA7.pon();no.textContent='Ya recibimos el mensaje de esta invitación. ¡Gracias!';b.disabled=true;return}
+ sobreId=null;YA7.pon();if(scene==7)zarpar()};
+$('#dejar').onclick=$('#dejar7').onclick=()=>irBotella('escribir');
+
+/* ---- avisos: notificación donde el teléfono la permite; en iPhone, el calendario, que suena siempre ---- */
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1,PUEDE=!INAPP&&!IOS&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const REC=()=>{try{return !!G&&localStorage.getItem('va-rec')==G.hash}catch(e){return false}};
+/* lo que el aviso necesita saber para hablarle a esta familia se queda en este dispositivo */
+async function recuerdo(){if(!G||!REC())return;try{await(await caches.open('va-invitado')).put('yo',new Response(JSON.stringify({h:G.hash,m:plural,d:done})))}catch(e){}}
+function calendario(k){if(window.MOCKAPI)return decir('Aquí se abre el calendario del teléfono. Funciona al publicar.',4200);const T=k=='plazo'?['Responder a la boda de Vladimir y Angie','20270205T160000Z/20270205T163000Z','La lista cierra el 6 de febrero.']:['Boda de Vladimir y Angie','20270313T223000Z/20270314T040000Z','La ceremonia empieza a las 4:30 de la tarde.'];
+ if(/Android/.test(navigator.userAgent))location.href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(T[0])+'&dates='+T[1]+'&details='+encodeURIComponent(T[2]+' '+PUB()+'?aviso');else location.href=k=='plazo'?'recordar.ics':'boda.ics'}
+async function avisame(b,k){if(!G||b.disabled)return;if(VER)return decir('En la vista previa no se guardan avisos.');if(!PUEDE||REC()||Notification.permission=='denied')return calendario(k);b.disabled=true;
+ try{const p=Notification.requestPermission();if(window.MOCKAPI&&!window.PRUEBAREC){decir('Aquí se activa la notificación. Funciona al publicar.',4200);return}if(await p!='granted'){decir('Sin notificaciones. Se guarda en el calendario.');return calendario(k)}
+  const {pub}=await api({a:'clave'}),raw=Uint8Array.from(atob(pub.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt());await navigator.serviceWorker.register('sw.js');const reg=await cap(navigator.serviceWorker.ready,9000,()=>{throw Error('sw')});
+  const s=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:raw});await api({a:'rec',id:G.hash,s:s.endpoint},20000);try{localStorage.setItem('va-rec',G.hash)}catch(e){}await recuerdo();decir(k=='plazo'?'Listo: les recordamos antes de la fecha límite.':'Listo: el 13 de marzo llega el aviso.',4200);avisoBt()}
+ catch(e){console.warn(e);decir('El aviso no se activó. Queda la opción del calendario.');calendario(k)}finally{b.disabled=false}}
+function avisoBt(){const r=REC(),l=$('#luego'),a=$('#avisa');a.textContent=!PUEDE||r?'Al calendario':plural?'Avísennos el día':'Avísenme el día';a.hidden=done!='si'||today()||after();l.hidden=VER||!!done||edit||shut()||!G}
+$('#avisa').onclick=e=>avisame(e.currentTarget,'dia');$('#luego').onclick=e=>avisame(e.currentTarget,'plazo');

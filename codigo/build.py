@@ -23,13 +23,14 @@ def page(ref,head=''):
     for k,f in IMG.items():h=h.replace(f'src="{k}"',f'src="{ref(f"assets/{f}.webp")}"')
     for k,f in URL.items():h=h.replace(f'url({k})',f'url({ref(f"assets/{f}.webp")})')
     h=h.replace("'LASFOTOS'",','.join(repr(ref(p)) for p in (FOTOS or ['assets/couple.webp']))).replace('src="ESPUMA"','src="data:image/webp;base64,'+base64.b64encode(open('assets/espuma-s.webp','rb').read()).decode()+'"')
-    return h.replace('BRUSH64',base64.b64encode(open('v3/roce.mp3','rb').read()).decode()).replace('FOAMIMG',ref('assets/foam.webp')).replace('GRAINIMG',ref('assets/grain.webp')).replace('VOZSI',ref('assets/voz-si.mp3') if VOCES else '').replace('VOZNO',ref('assets/voz-no.mp3') if VOCES else '').replace('VOZDIA',ref('assets/voz-dia.mp3') if VOCES else '').replace('BOTLUZ',ref('assets/bot-luz.webp')).replace('BOTCIELO',ref('assets/bot-cielo.webp')).replace('CARDIMG',ref('assets/card-r.webp')).replace('TUNEURL',ref('audio/uno-tres-tres.mp3')).replace('APIURL',API)
+    return h.replace('SNDMAP',R('audio/efectos.json')).replace('SNDCAMA',ref('audio/cama.mp3')).replace('SNDEFECTOS',ref('audio/efectos.mp3')).replace('FOAMIMG',ref('assets/foam.webp')).replace('GRAINIMG',ref('assets/grain.webp')).replace('VOZSI',ref('assets/voz-si.mp3') if VOCES else '').replace('VOZNO',ref('assets/voz-no.mp3') if VOCES else '').replace('VOZDIA',ref('assets/voz-dia.mp3') if VOCES else '').replace('BOTLUZ',ref('assets/bot-luz.webp')).replace('BOTCIELO',ref('assets/bot-cielo.webp')).replace('CARDIMG',ref('assets/card-r.webp')).replace('TUNEURL',ref('audio/uno-tres-tres.mp3')).replace('APIURL',API)
 as_panel=lambda h:h.replace("'PANEL'!='1'",'false').replace("'PANEL'=='1'",'true').replace('A=window.AG={t0','A=window.AG={panel:1,t0').replace("const ROLE='invitacion'","const ROLE='panel'").replace('<title data-v>Vladimir & Angie: nos casamos','<title data-v>Invitados: Vladimir & Angie')
 # --- nube
 def ext(pre):
     def ref(p):USED.add(os.path.basename(p));shutil.copy(p,'site/a/'+os.path.basename(p));return pre+'a/'+os.path.basename(p)+'?v='+hashlib.sha1(open(p,'rb').read()).hexdigest()[:8]
     return ref
-USED={'icono.png','portada.jpg'}
+USED={'icono.png','portada.jpg'}  # ícono e imagen al compartir: si faltan, la construcción se detiene
+for f in USED:shutil.copy('assets/'+f,'site/a/'+f)
 icon=lambda p:f'<meta name="robots" content="noindex,nofollow"><link rel="icon" href="{p}a/icono.png"><link rel="apple-touch-icon" href="{p}a/icono.png">'
 og=f'<link rel="canonical" href="{SITE}">'+''.join(f'<meta property="og:{k}" content="{v}">' for k,v in dict(title='Vladimir &amp; Angie: nos casamos',description='Una invitación que trae el mar. 13 de marzo de 2027.',image=SITE+'a/portada.jpg',type='website',url=SITE,locale='es_NI').items())+'<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">'
 # lo que se ve primero se pide desde la cabecera, a la vez que la página

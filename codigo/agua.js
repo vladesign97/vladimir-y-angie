@@ -1,4 +1,7 @@
 /* el agua del primer instante: mismo oleaje, mismos colores y mismo reloj que el mar completo (FS_SEA en app.js), sin esperar ninguna descarga */
+/* El sonido se pide en el primer instante. Si el navegador lo deja sonar solo, suena; si exige un toque (iPhone y casi todos los Android), vale el primero, aunque
+   llegue mientras la página todavía carga: app.js continúa con este mismo motor */
+if('PANEL'!='1')try{try{navigator.audioSession&&(navigator.audioSession.type='playback')}catch(e){}const c=window.AC0=new (window.AudioContext||webkitAudioContext)(),T=['pointerdown','pointerup','touchend','click','keydown'],f=()=>{if(c.state=='running')T.forEach(t=>removeEventListener(t,f,true));else c.resume()?.catch?.(()=>{})};T.forEach(t=>addEventListener(t,f,true));f()}catch(e){}
 /* pantalla completa de verdad. En Android y computadora la da el navegador al tocar el sello. Safari de iPhone no la ofrece, pero sí deja que la página
    se dibuje debajo de la hora y de la barra de direcciones cuando el documento es más alto que la ventana y está desplazado justo esa franja:
    el lienzo mide toda la pantalla, el documento se queda quieto en esa posición y las coordenadas del dedo se corrigen con PANTALLA.top */
@@ -32,19 +35,48 @@ window.PANTALLA=(()=>{const d=document.documentElement,n=navigator,ios=/iPhone/.
 /* la playa vive a su propia hora: amanece rosada, al mediodía es blanca, a la hora de la boda se dora y de noche la alumbra la luna */
 window.LUZ=(()=>{const L=[[0,.72,.81,.97],[4.8,.72,.81,.97],[5.8,.97,.90,.93],[7.2,1.02,.98,.95],[9,1,1,1],[15,1,1,1],[16.7,1.03,.985,.93],[17.8,1.05,.945,.865],[18.5,.93,.85,.87],[19.6,.72,.81,.97],[24,.72,.81,.97]];
  const o={rgb:[1,1,1],h:12,noche:false,set(){if('PANEL'=='1')return o;const h=window.PRUEBA?.hora??((Date.now()/36e5-6)%24+24)%24;let i=0;while(L[i+1][0]<h)i++;const a=L[i],b=L[i+1],k=(h-a[0])/(b[0]-a[0]);o.h=h;o.rgb=[1,2,3].map(j=>a[j]+(b[j]-a[j])*k);o.noche=h<5.3||h>18.8;return o}};return o.set()})();
+/* ---- el mar, la luz y el color: las mismas cuentas para el agua de la espera, la invitación, el panel, el libro y la botella ----
+   Cinco olas con cresta (suma de senos afilados, con su pendiente exacta) que avanzan hacia la playa: las largas van más rápido que las cortas, como en el agua de verdad.
+   De la pendiente sale todo lo demás: el cielo que se refleja (Fresnel), el sol que se quiebra en las crestas, la luz que las atraviesa y dónde nace la espuma */
+window.OLAS=[[.12,.993,.0331,2.1,4.6,1.7],[-.34,.94,.0532,2.66,2.5,1.8],[.52,.854,.086,3.38,1.25,2],[-.70,.714,.1366,4.26,.62,2.2],[.88,.475,.2166,5.37,.17,2],[-.90,.436,.0452,2.44,1.15,1.6],[.36,-.933,.0297,1.98,.9,1.5],[-.46,.888,.183,4.95,.26,2.1],[.16,.987,.112,3.87,.52,2]];
+/* Ninguna ola del mar es una raya recta que cruza la pantalla: el fondo la tuerce (VAGA) y viaja en grupos, alta en un tramo y casi plana en el siguiente (TREN).
+   Son senos y no ruido para que la botella pueda calcular exactamente la misma ola que se ve */
+window.VAGA=(x,y,t)=>[34*Math.sin(y*.0067+t*.13+1.3)+15*Math.sin(y*.0151+x*.0058-t*.19),26*Math.sin(x*.0083-t*.11)+14*Math.sin(x*.0177-y*.0049+t*.17+2.1)];
+window.TREN=OLAS.map(([x,y,k,w],i)=>{const a=.30+.11*(i*7%4),b=.15+.05*(i*5%3);return[-y*k*a+x*k*.05,x*k*a+y*k*.05,w*.05+.03*i,i*2.4,x*k*b,y*k*b,w*b*.55,i*1.7+1]});
+window.GRUPO=(i,x,y,t)=>{const q=TREN[i],g=.5+.25*(Math.sin(x*q[0]+y*q[1]+t*q[2]+q[3])+Math.sin(x*q[4]+y*q[5]-t*q[6]+q[7]));return .16+1.5*g*g*(3-2*g)};
+window.MARGL=(()=>{const f=x=>(+x).toFixed(4);return`
+vec2 vaga(vec2 p){return vec2(34.*sin(p.y*.0067+T*.13+1.3)+15.*sin(p.y*.0151+p.x*.0058-T*.19),26.*sin(p.x*.0083-T*.11)+14.*sin(p.x*.0177-p.y*.0049+T*.17+2.1));}
+vec3 ola(vec2 p){float h=0.,f,e,q;vec2 g=vec2(0.),z=p;p+=vaga(p);${OLAS.map(([x,y,k,w,a,s],i)=>{const t=TREN[i].map(v=>(+v).toFixed(6));return`q=.5+.25*(sin(dot(z,vec2(${t[0]},${t[1]}))+T*${t[2]}+${t[3]})+sin(dot(z,vec2(${t[4]},${t[5]}))-T*${t[6]}+${t[7]}));f=dot(p,vec2(${f(x)},${f(y)}))*${f(k)}-T*${f(w)};e=(.16+1.5*q*q*(3.-2.*q))*${f(a)}*exp(${f(s)}*(sin(f)-1.));h+=e;g+=vec2(${f(x)},${f(y)})*(${f(k*s)}*cos(f)*e);`}).join('')}return vec3(h,g);}
+/* cielo del Pacífico: más claro hacia el horizonte, con nubes que pasan despacio y el resplandor alrededor del sol */
+vec3 cielo(vec3 r){float c=n(r.xy*2.6+vec2(T*.035,3.))*.62+n(r.xy*6.1-vec2(T*.05,0.))*.38;vec3 s=mix(vec3(.90,.95,.985),vec3(.46,.72,.95),smoothstep(.55,1.,r.z));s=mix(s,vec3(1.,.995,.985),smoothstep(.50,.80,c)*.75);float d=max(dot(r,normalize(vec3(-.42,-.62,.72))),0.);return s+vec3(1.,.92,.78)*pow(d,14.)*.26;}
+/* w: altura y pendiente de las olas; d: cuánto mar hay por delante de la orilla; cz: red de luz del fondo */
+vec3 mar(vec2 p,float d,vec3 w,float cz){float m=smoothstep(6.,170.,d);vec2 mi=vec2(n(p*.15+vec2(T*1.1,2.)),n(p*.15+vec2(7.,-T*.95)))-.5+.45*(vec2(n(p*.37-vec2(T*1.5,0.)),n(p*.37+vec2(3.,T*1.3)))-.5);
+ vec2 g=(w.yz*1.15+mi*.16)*m;vec3 N=normalize(vec3(-g,1.)),V=vec3(0.,.3714,.9285),L=vec3(-.4042,-.5966,.6929);float cr=smoothstep(3.6,8.2,w.x)*m,pr=d-(w.x-3.6)*7.*m;
+ /* el agua se come primero el rojo y después el verde: de arena dorada a turquesa y a azul */
+ vec3 c=mix(vec3(.84,.955,1.),vec3(.52,.835,.975),smoothstep(0.,85.,pr));c=mix(c,vec3(.33,.675,.85),smoothstep(105.,520.,pr));c=mix(c,vec3(.235,.565,.765),smoothstep(480.,1000.,pr)*.7);
+ c*=1.+(dot(N,L)-.6929)*.62*m;c+=cz*vec3(.29,.265,.22)*(1.-.35*cr);c+=vec3(.02,.15,.13)*cr*(.6+.8*max(0.,g.y*1.6+.3));
+ float nv=max(dot(N,V),0.),F=.035+1.9*pow(1.-nv,1.45);vec3 r=reflect(-V,N);c=mix(c,cielo(r),clamp(F,0.,.62)*m*.80);
+ vec3 H=normalize(L+V);float s=max(dot(N,H),0.),s2=s*s,s8=s2*s2*s2*s2,s64=s8*s8*s8*s8*s8*s8*s8*s8;c+=vec3(1.,.955,.86)*(s64*s64*s8*.85+s8*s8*s2*.085)*m;return c;}
+/* revelado: negros con un poco de azul de mar, luces tibias, arena más dorada y las altas luces que se curvan en vez de quemarse */
+vec3 rev(vec3 c){c=max(c,0.);float l=dot(c,vec3(.2126,.7152,.0722)),t=smoothstep(.015,.16,c.r-c.b);c*=mix(vec3(1.),vec3(1.055,1.005,.925),t);c=mix(vec3(l),c,mix(1.03,1.10,t));vec3 q=clamp(c,0.,1.);c=mix(c,q*q*(3.-2.*q),mix(.12,.22,t)*step(c,vec3(1.)));c+=vec3(-.010,.002,.020)*(1.-l)*(1.-l);c*=mix(vec3(1.),vec3(1.012,1.,.985),smoothstep(.55,1.,l));return mix(c,.88+.12*(1.-exp(-(c-.88)/.12)),step(.88,c));}
+`})();
+/* la red de luz del fondo se repite cada 310 unidades: girada, torcida por las mismas corrientes y más viva en unas manchas que en otras, no se le ve el mosaico */
+window.RED=`float red(vec2 p,vec2 v){vec2 z=p+v*.9;z=vec2(z.x*.83-z.y*.56,z.x*.56+z.y*.83);float k=n(p*.0068+vec2(3.,T*.05));return ca(z/310.)*(.34+.86*smoothstep(.22,.78,k));}`;
 (()=>{const box=document.getElementById('agua'),cv=box.firstChild,A=window.AG={t0:performance.now(),end(){A.off=1;g&&g.getExtension('WEBGL_lose_context')?.loseContext()}};
 const g=cv.getContext('webgl',{alpha:false,antialias:false,powerPreference:'high-performance'});if(!g)return;
 const fs=`precision highp float;uniform vec2 R;uniform float K,T,FM;uniform vec3 LU;uniform sampler2D F;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+${MARGL}
 float ca(vec2 uv){vec2 p=mod(uv*6.2831,6.2831)-250.,i=p;float c=1.;for(int k=0;k<4;k++){float t=T*.45*(1.-3.5/float(k+1));i=p+vec2(cos(t-i.x)+sin(t+i.y),sin(t-i.y)+cos(t+i.x));c+=1./length(vec2(p.x/(sin(i.x+t)/.005),p.y/(cos(i.y+t)/.005)));}c=1.17-pow(c/4.,1.4);return pow(abs(c),8.);}
+${RED}
 void main(){vec2 p=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y)/K;float d=R.y/K+110.+9.*sin(p.x*.0105+T*.23)+4.*sin(p.x*.031-T*.34)-p.y;
 vec2 q=vec2(n(p*.018+T*.12),n(p*.018+7.-T*.1))-.5+(vec2(n(p*.055+T*.34),n(p*.055+3.-T*.31))-.5)*.30;
-vec3 c=mix(vec3(.565,.835,1.),vec3(.36,.70,.90),smoothstep(110.,620.,d));c+=min(ca((p+q*16.)/310.),1.4)*vec3(.30,.27,.22);c*=1.+(n(p*.012+vec2(0,T*.15))-.5)*.12;
-float gt=n(p*.42+vec2(T*.9,-T*.7))*n(p*.37-vec2(T*.8,T*.5));c+=smoothstep(.62,.80,gt)*vec3(.34,.32,.28);c=mix(vec3(.47,.41,.34),c,mix(.15,.985,smoothstep(0.,250.,d)));
-float bx=p.x*.94+p.y*.34,y2=(p.y*.94-p.x*.34-d*.5+q.y*26.)/372.;vec2 u=vec2((bx+q.x*30.+90.*n(p*.004))/560.+.37,.04+.60*abs(fract(y2)*2.-1.));u.x=1.-abs(mod(u.x,2.)-1.);
-float f=clamp(texture2D(F,u).r*smoothstep(120.,300.,d)*(.25+.6*n(p*.011+3.))*1.32-.10,0.,1.)*(.90+.16*n(p*.22+vec2(T*.7,-T*.5)))*FM;
-gl_FragColor=vec4(mix(c,vec3(.965,.985,1.)-vec3(.075,.05,.03)*(1.-smoothstep(.2,.9,f)),f)*LU,1.);}`;
+vec3 wv=ola(p+q*26.);vec2 vg=vaga(p);vec3 c=mar(p,d,wv,min(red(p+q*34.-wv.yz*20.,vg),1.4));
+float gt=n(p*.42+vec2(T*.9,-T*.7))*n(p*.37-vec2(T*.8,T*.5));c+=smoothstep(.62,.80,gt)*vec3(.34,.32,.28)*(.5+smoothstep(4.,7.,wv.x));c=mix(vec3(.47,.41,.34),c,mix(.15,.985,smoothstep(0.,104.,d)));
+float bx=p.x*.94+p.y*.34+vg.x*1.7,y2=(p.y*.94-p.x*.34-d*.5+q.y*26.+vg.y*1.9)/372.;vec2 u=vec2((bx+q.x*30.+90.*n(p*.004))/560.+.37,.04+.60*abs(fract(y2)*2.-1.));u.x=1.-abs(mod(u.x,2.)-1.);
+float f=clamp(texture2D(F,u).r*smoothstep(120.,300.,d)*(.16+.5*n(p*.011+3.)+.42*smoothstep(4.6,8.4,wv.x))*1.32-.10,0.,1.)*(.90+.16*n(p*.22+vec2(T*.7,-T*.5)))*FM;
+gl_FragColor=vec4(rev(mix(c,vec3(.965,.985,1.)-vec3(.075,.05,.03)*(1.-smoothstep(.2,.9,f)),f)*LU),1.);}`;
 const p=g.createProgram();for(const [t,s] of [[g.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0,1);}'],[g.FRAGMENT_SHADER,fs]]){const x=g.createShader(t);g.shaderSource(x,s);g.compileShader(x);g.attachShader(p,x)}
 g.linkProgram(p);g.useProgram(p);g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);const l=g.getAttribLocation(p,'a');g.enableVertexAttribArray(l);g.vertexAttribPointer(l,2,g.FLOAT,false,0,0);
 const u=k=>g.getUniformLocation(p,k),uR=u('R'),uK=u('K'),uT=u('T'),uF=u('FM'),uL=u('LU'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;g.bindTexture(g.TEXTURE_2D,g.createTexture());g.texImage2D(g.TEXTURE_2D,0,g.LUMINANCE,1,1,0,g.LUMINANCE,g.UNSIGNED_BYTE,new Uint8Array(1));

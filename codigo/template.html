@@ -91,6 +91,8 @@ button,a{font:inherit;color:inherit;text-decoration:none;background:none;border:
 .brillo i{position:absolute;inset:-30% -60%;background:linear-gradient(112deg,transparent 44%,rgba(235,248,255,.62) 50%,transparent 56%);transform:translateX(-70%);animation:brillo 7s 2.5s cubic-bezier(.4,0,.3,1) infinite}
 @keyframes brillo{0%{transform:translateX(-70%)}24%,100%{transform:translateX(70%)}}
 .palma{position:absolute;width:calc(var(--u)*470);height:calc(var(--u)*620);opacity:.17;pointer-events:none;transform-origin:96% 0;animation:palma 11s ease-in-out infinite alternate;will-change:transform;transition:opacity 1.3s}
+#rayos{position:fixed;inset:0;z-index:21;overflow:hidden;pointer-events:none;transition:opacity 1.4s}#rayos .rayo{position:absolute;left:-14%;top:-10%;width:max(135%,86vh);height:125%;transform-origin:-6% -8%;animation:rayo0 19s ease-in-out infinite alternate;will-change:transform,opacity}#rayos .r1{animation:rayo1 27s ease-in-out infinite alternate}
+@keyframes rayo0{0%{transform:rotate(-3.2deg);opacity:.55}40%{opacity:1}70%{opacity:.7}100%{transform:rotate(3deg);opacity:.95}}@keyframes rayo1{0%{transform:rotate(3.6deg);opacity:.9}35%{opacity:.4}100%{transform:rotate(-3.4deg);opacity:1}}
 @keyframes palma{0%{transform:rotate(-1.6deg)}35%{transform:rotate(1.3deg) translateX(-1%)}60%{transform:rotate(.2deg)}100%{transform:rotate(2.6deg) translateX(-2%)}}
 @media (prefers-reduced-motion:reduce){.brillo i{animation:none}}
 
@@ -101,7 +103,7 @@ button,a{font:inherit;color:inherit;text-decoration:none;background:none;border:
 #comp h2{font:400 34px/1.1 Ephesis,cursive;color:#145d93;margin:0 0 18px}#comp .ops{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 6px}#comp .ops>*{display:flex;flex-direction:column;align-items:center;gap:7px;min-height:88px;padding:4px;border:0;background:none;color:inherit;font:400 17px/1.15 Bellefair,serif;text-decoration:none;cursor:pointer}#comp .ops svg{box-sizing:border-box;width:56px;height:56px;padding:14px;border-radius:50%;background:#90d5ff;color:#083552}#comp .ops>:active svg{background:#6fc3f5}#c-x{min-height:48px;margin-top:8px;font-size:19px}
 #dice.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
 #f5b .btn{padding-inline:calc(var(--u)*13);font-size:calc(var(--u)*18)}
-#p2>div:last-child{display:flex;flex-direction:column;align-items:center}#redo,#otra,#luego{font-size:calc(var(--u)*16.5)}#luego{min-height:calc(var(--u)*34)}
+#p2>div:last-child{display:flex;flex-direction:column;align-items:center}#redo,#otra,#luego{font-size:max(14px,calc(var(--u)*17))}#luego{min-height:calc(var(--u)*34)}
 .voz{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*9);width:calc(var(--u)*286);min-height:calc(var(--u)*48);font-size:calc(var(--u)*18.5);line-height:1.12;text-align:left;--a:0}
 .voz[hidden]{display:none}.voz svg{flex:none;width:calc(var(--u)*42);height:calc(var(--u)*42);overflow:visible}.voz span{text-wrap:balance}
 .voz .o{opacity:0;transform-origin:20px 20px;transform:scale(calc(1 + var(--a)*.34));stroke-width:1.2}.voz .o+.o{transform:scale(calc(1 + var(--a)*.2))}.voz.on .o{opacity:calc(.2 + var(--a)*.6)}
@@ -117,7 +119,7 @@ button,a{font:inherit;color:inherit;text-decoration:none;background:none;border:
 #abre{position:absolute;left:calc(var(--u)*30);top:calc(var(--u)*330);width:calc(var(--u)*330);height:calc(var(--u)*170)}#abre[hidden]{display:none}
 #f7b{margin-top:calc(var(--u)*-22)}
 .ave{position:absolute;left:0;top:0;pointer-events:none;will-change:transform;opacity:0}
-.noche .prop,.noche .env>.front{filter:brightness(.9)}.noche .palma{opacity:.10}
+.noche .env>.front{filter:brightness(.9)}.noche .prop{filter:brightness(.86) saturate(.55)}/* modo ligero: rayos y palma se quedan quietos */.ligero :is(#rayos .rayo,.palma){animation-play-state:paused}.tarde .prop{filter:sepia(.2) saturate(1.15)}.noche .palma{opacity:.10}.noche .foot .link{color:#0b1622;text-decoration-color:rgba(11,22,34,.6);text-shadow:0 1px 0 rgba(214,226,244,.38)}
 @media (prefers-reduced-motion:reduce){.ave{display:none}}
 
 /* 2. carta */
@@ -157,7 +159,7 @@ button,a{font:inherit;color:inherit;text-decoration:none;background:none;border:
 .date span{border:solid rgba(20,93,147,.45);border-width:1px 0;padding:calc(var(--u)*7) 0 calc(var(--u)*4)}
 .where{font-size:calc(var(--u)*23.5);line-height:1.1;margin-top:calc(var(--u)*17);color:#145d93}
 .lugar{display:inline-flex;align-items:center;gap:calc(var(--u)*8);min-height:calc(var(--u)*44);margin-top:calc(var(--u)*20)}.lugar .where{margin:0;font-size:calc(var(--u)*22);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.24em;text-decoration-color:rgba(15,74,114,.45)}.lugar svg{flex:none;width:calc(var(--u)*17)}
-.town{padding:0 calc(var(--u)*44);text-wrap:balance;font-size:calc(var(--u)*17);line-height:1.2;color:#2a6a96;margin-top:calc(var(--u)*3)}
+.town{padding:0 calc(var(--u)*44);text-wrap:balance;font-size:max(14.5px,calc(var(--u)*17.5));line-height:1.2;color:#2a6a96;margin-top:calc(var(--u)*3)}
 .pair{display:flex;justify-content:center;gap:calc(var(--u)*12)}
 .pair .btn{font-size:calc(var(--u)*18);padding-left:calc(var(--u)*16);padding-right:calc(var(--u)*16);min-height:calc(var(--u)*50)}
 .rsvp{left:calc(var(--u)*3.5);top:calc(var(--u)*174);width:calc(var(--u)*383);height:calc(var(--u)*512);background-image:url(RSVP)}
@@ -172,7 +174,7 @@ button,a{font:inherit;color:inherit;text-decoration:none;background:none;border:
 .shells button[aria-pressed=false] img{transform:scale(.8);opacity:.26;filter:grayscale(1)}
 .shells.few button{width:calc(var(--u)*88);height:calc(var(--u)*84)}.shells.few img{width:calc(var(--u)*80)}
 .shells.many{gap:calc(var(--u)*2)}.shells.many button{width:calc(var(--u)*46);height:calc(var(--u)*48)}.shells.many img{width:calc(var(--u)*42)}
-.btn:disabled,.link:disabled{opacity:.45;cursor:default}#hasta{margin-top:calc(var(--u)*4);font-size:calc(var(--u)*15.5);line-height:1.1;color:#4a7c9f}#hasta:empty{display:none}#fail{font-size:calc(var(--u)*17);line-height:1.2;color:#8a2f1d;margin-bottom:calc(var(--u)*12)}
+.btn:disabled,.link:disabled{opacity:.45;cursor:default}#hasta{margin-top:calc(var(--u)*4);font-size:max(13.5px,calc(var(--u)*16));line-height:1.1;color:#4a7c9f}#hasta:empty{display:none}#fail{font-size:calc(var(--u)*17);line-height:1.2;color:#8a2f1d;margin-bottom:calc(var(--u)*12)}
 .count{font-size:calc(var(--u)*27);color:#145d93}
 .pane .btn+.btn{margin-top:calc(var(--u)*14)}
 .stack{width:100%;display:flex;flex-direction:column}
@@ -185,7 +187,7 @@ button,a{font:inherit;color:inherit;text-decoration:none;background:none;border:
 #turn{position:fixed;inset:0;z-index:40;display:none;place-items:center;align-content:center;gap:14px;text-align:center;font-size:24px;color:#3a2a18;background:var(--sand)}
 #turn svg{width:58px}
 /* iPhone: el dibujo ocupa toda la pantalla, también detrás de la hora y de la barra de Safari */
-html.full{height:var(--fh);overflow:hidden}html.full body{position:relative;inset:auto;height:var(--fh);overflow:hidden}html.full :is(#beach,#ground,#sea,#foco,#mar3,#fx,#agua,.stage){position:absolute}html.full :is(#sound,#share,#dice){position:absolute;top:calc(var(--oy) + 12px)}
+html.full{height:var(--fh);overflow:hidden}html.full body{position:relative;inset:auto;height:var(--fh);overflow:hidden}html.full :is(#beach,#ground,#sea,#foco,#mar3,#rayos,#fx,#agua,.stage){position:absolute}html.full :is(#sound,#share,#dice){position:absolute;top:calc(var(--oy) + 12px)}
 @media(orientation:landscape) and (max-height:480px) and (pointer:coarse){#turn{display:grid}}
 /*PANELCSS*/
 </style>
@@ -278,7 +280,7 @@ html.full{height:var(--fh);overflow:hidden}html.full body{position:relative;inse
  </section>
  <section class="scene" id="s7" aria-label="Un mensaje en una botella">
   <canvas class="etch" id="e-bot" data-box="15,88,360,92"></canvas>
-  <canvas class="etch" id="e-va" data-box="15,300,360,120"></canvas>
+  <canvas class="etch" id="e-va" data-box="5,214,380,236"></canvas>
   <div class="drift"><div class="tilt"><div class="sheet rsvp" id="carta">
    <form class="pane" id="m1" novalidate>
     <label class="sr" for="m-t">Mensaje para Vladimir y Angie</label><textarea id="m-t" maxlength="300" placeholder="Queridos Vladimir y Angie…" autocapitalize="sentences"></textarea>

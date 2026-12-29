@@ -1,6 +1,6 @@
 /* ---- libro de mensajes ---- */
 .libro #m-va,.libro #m-no{display:none}.libro #m-t{--l:1;font-size:calc(var(--u)*20.5*var(--l));line-height:calc(var(--u)*29*var(--l));background:repeating-linear-gradient(transparent 0 calc(var(--u)*28*var(--l)),rgba(20,93,147,.24) calc(var(--u)*28*var(--l)) calc(var(--u)*29*var(--l))) local}.libro #m-t:focus{background-color:transparent}
-.libro #f7c{align-items:center}.libro #f7c .link,.libro .fin .link{color:#3a2a18;text-decoration-color:rgba(58,42,24,.5)}
+.libro #f7c{align-items:center}.libro #f7c .link,.libro .fin .link{color:#3a2a18;text-decoration-color:rgba(58,42,24,.5)}.noche .libro #f7c .link,.noche.libro #f7c .link,.noche .libro .fin .link,.noche.libro .fin .link{color:#0b1622;text-decoration-color:rgba(11,22,34,.6);text-shadow:0 1px 0 rgba(214,226,244,.38)}
 #todos,#todos *{touch-action:pan-y}#todos{position:fixed;inset:0;z-index:5;overflow:hidden auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:calc(max(var(--u)*118,env(safe-area-inset-top) + var(--u)*96)) max(calc(var(--u)*16),env(safe-area-inset-left)) calc(var(--u)*60);background:var(--ar,#dcc7b2) url(SANDL) 50% 0/max(calc(var(--u)*540),62vw) local;background-blend-mode:multiply;text-align:center;color:#083552}html.full #todos{position:absolute}
 #todos h1{font:700 calc(var(--u)*31)/1.15 KalamSand,cursive;color:rgba(70,44,20,.72);text-shadow:0 calc(var(--u)*1.1) 0 rgba(255,240,215,.62),0 calc(var(--u)*-.8) calc(var(--u)*1) rgba(38,20,6,.55)}#l-n{font-size:calc(var(--u)*20);color:#2f1e0e;margin:calc(var(--u)*5) 0 calc(var(--u)*22)}
 #hojas{max-width:calc(var(--u)*1060);margin:0 auto;columns:calc(var(--u)*300);column-gap:calc(var(--u)*20)}.caja{position:relative;break-inside:avoid;padding-bottom:calc(var(--u)*18)}
@@ -15,3 +15,5 @@
 .libro #f7c{margin-top:calc(var(--u)*-3)}.libro #f7c .btn{height:calc(var(--u)*44);min-height:0}
 .noche #todos h1{color:#3f3a3c}
 @supports (width:round(1px,1px)){.pl{border-image-width:round(calc(var(--u)*62),1px) round(calc(var(--u)*71),1px) round(calc(var(--u)*80),1px)}}
+
+.hu{position:absolute;z-index:-1;left:calc(var(--u)*-10);top:calc(var(--u)*-10);width:calc(100% + var(--u)*20);height:calc(100% + var(--u)*20);pointer-events:none}@media print{.hu{display:none}}

@@ -6,7 +6,7 @@ chars=''.join(chr(c) for c in range(32,127))+'áéíóúñÁÉÍÓÚÑüÜ¡¿�
 FONTS=(('Ephesis-Regular','Ephesis',400),('Bellefair','Bellefair',400),('Kalam700','KalamSand',700))
 for f,_,_ in FONTS:subprocess.run(['python3','-m','fontTools.subset',f'fonts/{f}.ttf',f'--text={chars}','--flavor=woff2',"--layout-features=*",f'--output-file=fonts/{f}.woff2'],check=True)
 IMG=dict(SAND='sand',SHELL='shell',STAR='star',GLASS='glass',BACK='env-back',FRONT='env-front',FLAPIN='flap-in',FLAP='flap',SEAL='seal',SEALT='seal-t',SEALB='seal-b',ENVSH='env-sh',BOTV='botella-vacia',BOTL='botella')
-URL=dict(LETTER='card-l',PLACE='card-p',PAPER='paper',RSVP='card-r',GLASSW='glass-w',GLASSS='glass-s',GLASSR='glass-s2',FOTO='card-f',SAND='sand')
+URL=dict(LETTER='card-l',PLACE='card-p',PAPER='paper',RSVP='card-r',HUMEDAD='humedad',GLASSW='glass-w',GLASSS='glass-s',GLASSR='glass-s2',FOTO='card-f',SAND='sand')
 # las fotos del pase van en fotos/ (se ordenan por nombre). Mientras no estén, el sitio usa la única que hay
 import glob
 FOTOS=sorted(glob.glob('fotos/*.webp'))
@@ -41,7 +41,7 @@ shutil.copy('sw-invitado.js','site/sw.js');[shutil.copy(f,'site/'+f) for f in ('
 # el libro es la misma página con otro papel: hereda el mar, la arena, la botella y cada cambio que se haga en la invitación
 def libro(ref,head=''):
     h=page(ref,head)
-    for a,b in (("const ROLE='invitacion'","const ROLE='libro'"),('const LIBRO=null;',R('libro.js')),('<body>','<body class="libro">'),('</style>',R('libro.css').replace('SANDL',ref('assets/sand-l.webp')).replace('ROLLOL',ref('assets/rollo.webp')).replace('LAZOL',ref('assets/lazo.webp')).replace('CARDL',ref('assets/card-r.webp'))+'</style>'),('<title data-v>Vladimir & Angie: nos casamos','<title data-v>Palabras que trajo el mar: Vladimir & Angie'),('Una invitación que trae el mar. 13 de marzo de 2027.','Los mensajes de quienes nos quieren, en una botella.')):
+    for a,b in (("const ROLE='invitacion'","const ROLE='libro'"),('const LIBRO=null;',R('libro.js').replace('ORILLA2IMP',ref('assets/imp-orilla2.webp')).replace('ORILLAIMP',ref('assets/imp-orilla.webp'))),('<body>','<body class="libro">'),('</style>',R('libro.css').replace('CARDL',ref('assets/card-r.webp'))+'</style>'),('<title data-v>Vladimir & Angie: nos casamos','<title data-v>Palabras que trajo el mar: Vladimir & Angie'),('Una invitación que trae el mar. 13 de marzo de 2027.','Los mensajes de quienes nos quieren, en una botella.')):
         assert a in h,a
         h=h.replace(a,b,1)
     return h
@@ -60,6 +60,7 @@ FAM.update({'-general':['','',0],'-mala':['inv-abcdefgh2345','',0]})
 for n,(x,nm,s) in FAM.items():
     seed='' if not s or n=='-anulada' else f"MDB.set({x!r},{{id:{x!r},code:'',name:{nm!r},seats:{s},status:'pendiente',count:0,rt:0}});"
     open(f'dist/prueba{n}.html','w').write(t.replace("'use strict';",clk+MOCK+seed,1).replace('decodeInvite(location.hash)',f"decodeInvite({x!r})",1))
+open('dist/libro-prueba.html','w').write(libro(inl).replace("'use strict';","'use strict';"+clk+MOCK+R('mensajes-prueba.js'),1))
 open('dist/panel-prueba.html','w').write(as_panel(t).replace("'use strict';","'use strict';"+MOCK,1).replace("K=store.get()","K='a'.repeat(64)"))
 
 # --- vista previa: tiempo real, sin tocar la hoja de los novios; las respuestas quedan solo en ese navegador
@@ -72,11 +73,13 @@ def demo(h,u,x=None):
     h=h.replace("'use strict';","'use strict';"+MOCK+SEED+(R('mensajes-prueba.js') if x is None else '')+KEEP(u),1)
     return as_panel(h).replace("K=store.get()","K='a'.repeat(64)") if x is None else h.replace('decodeInvite(location.hash)',f"decodeInvite({x!r})",1)
 W=page(ext(''),icon(''))
+# en las vistas previas, ?hora=17.5 enseña la playa a esa hora
+HORA=lambda h:h.replace('<script data-v>','<script data-v>{const h=/[?&]hora=([\\d.]+)/.exec(location.search);if(h)window.PRUEBA={hora:+h[1]%24}}</script><script data-v>',1)
 os.makedirs('previa/recuerdos',exist_ok=True)
-for r,o in ((ext('../'),'previa/recuerdos/index.html'),(inl,'revision/libro.html')):open(o,'w').write(libro(r).replace("'use strict';","'use strict';"+MOCK+SEED+R('mensajes-prueba.js'),1))
+for r,o in ((ext('../'),'previa/recuerdos/index.html'),(inl,'revision/libro.html')):open(o,'w').write(HORA(libro(r)).replace("'use strict';","'use strict';"+MOCK+SEED+R('mensajes-prueba.js'),1))
 for n,(x,nm,s) in FAM.items():
     f={'':'index','-1':'una-persona','-12':'doce','-anulada':'anulada','-general':'sin-enlace','-mala':'incompleta'}[n]
-    open(f'previa/{f}.html','w').write(demo(W,'sin-enlace.html',x));open(f"revision/{'familia' if f=='index' else f}.html",'w').write(demo(t,'sin-enlace.html',x))
+    open(f'previa/{f}.html','w').write(HORA(demo(W,'sin-enlace.html',x)));open(f"revision/{'familia' if f=='index' else f}.html",'w').write(HORA(demo(t,'sin-enlace.html',x)))
 # etapas y horas que todavía no llegan, para poder verlas hoy: la víspera, el día, después de la boda, el atardecer y la noche
 X,NM,ST=FAM['']
 for f,(cuando,hora,st) in {'noche':('Date.now()',21,'pendiente'),'atardecer':('Date.now()',17.6,'pendiente'),'dia-boda':('Date.UTC(2027,2,13,16,12)',10.2,'si'),'cuenta-final':('Date.UTC(2027,2,13,22,29,20)',16.5,'si'),'aviso-plazo':('Date.UTC(2027,1,5,16)',10,'pendiente'),'aviso-hora':('Date.UTC(2027,2,13,22,31)',16.5,'si'),'despues':('Date.UTC(2027,3,2,17)',11,'si')}.items():
@@ -84,4 +87,4 @@ for f,(cuando,hora,st) in {'noche':('Date.now()',21,'pendiente'),'atardecer':('D
         h=demo(base,'sin-enlace.html',X).replace('<script data-v>',f"<script data-v>window.PRUEBA={{ahora:{cuando},hora:{hora},aviso:{str(f[:5]=='aviso').lower()}}};",1)
         h=h.replace("'use strict';"+MOCK+SEED+KEEP('sin-enlace.html'),"'use strict';"+MOCK+SEED+LUG('sin-enlace.html')+(f"MDB.get({X!r}).status='si';MDB.get({X!r}).count=4;MDB.get({X!r}).rt=1;" if st=='si' else ''),1)
         open(f'{out}/{f}.html','w').write(h)
-open('previa/panel/index.html','w').write(demo(page(ext('../'),icon('../')),'../sin-enlace.html'));open('revision/panel.html','w').write(demo(t,'sin-enlace.html').replace("'../recuerdos/'","'libro.html'"))
+open('previa/panel/index.html','w').write(HORA(demo(page(ext('../'),icon('../')),'../sin-enlace.html')));open('revision/panel.html','w').write(demo(t,'sin-enlace.html').replace("'../recuerdos/'","'libro.html'"))

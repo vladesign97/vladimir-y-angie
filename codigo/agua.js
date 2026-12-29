@@ -15,26 +15,37 @@ window.PANTALLA=(()=>{const d=document.documentElement,n=navigator,ios=/iPhone/.
  /* única medida de toda la invitación: la hoja (CSS, --u) y la arena (app.js) leen este mismo número, por eso no pueden separarse.
     La composición útil va de y=25 a y=755; en iPhone lo de arriba pasa por debajo de la hora. El lienzo sobra un poco por ambos lados porque
     dentro de WhatsApp las barras son más altas que en Safari y no hay forma de saber cuál de los dos es */
- const pin=()=>{if(o.on&&!/^(TEXTAREA|INPUT)$/.test(document.activeElement?.tagName||'')&&Math.abs(scrollY-o.top)>.5)scrollTo(0,o.top)};
- const fit=o.fit=()=>{if(o.w&&/^(TEXTAREA|INPUT)$/.test(document.activeElement?.tagName||'')||o.w&&(window.visualViewport?.scale||1)>1.02)return;const W=innerWidth,H=innerHeight;let on=ios&&ver>=26&&W<H,S=H,ti=0,h=H,top=0;if(on){S=small();on=S<long-(n.standalone?70:0)&&S>long*.6}if(on)ti=tops[long]??59;else S=H;
+ /* solo cuenta como escribir si el campo admite texto: en el libro la carta es un campo de solo lectura, y al tocarla la página se quedaba corrida hacia arriba */
+ const teclea=()=>{const a=document.activeElement;return/^(TEXTAREA|INPUT)$/.test(a?.tagName||'')&&!a.readOnly};
+ const pin=()=>{if(o.on&&!teclea()&&Math.abs(scrollY-o.top)>.5)scrollTo(0,o.top)};
+ const fit=o.fit=()=>{if(o.w&&teclea()||o.w&&(window.visualViewport?.scale||1)>1.02)return;const W=innerWidth,H=innerHeight;let on=ios&&ver>=26&&W<H,S=H,ti=0,h=H,top=0;if(on){S=small();on=S<long-(n.standalone?70:0)&&S>long*.6}if(on)ti=tops[long]??59;else S=H;
   const u=W<H*.75?Math.min(W/390,(S+ti)/730):Math.min(W/390,H/780);if(on){h=long+120;top=Math.round(h/2-(S-ti)/2+5*u)}Object.assign(o,{on,w:W,h,u,top,bot:top+S});
   d.classList.toggle('full',on);d.style.setProperty('--u',u+'px');d.style.setProperty('--fh',h+'px');d.style.setProperty('--oy',top+'px');pin()};
- if('PANEL'!='1'){fit();for(const e of ['resize','pageshow','scroll','orientationchange','visibilitychange'])(e=='visibilitychange'?document:window).addEventListener(e,()=>o.own?pin():fit())}
+ if('PANEL'!='1'){fit();for(const e of ['resize','pageshow','scroll','orientationchange','visibilitychange'])(e=='visibilitychange'?document:window).addEventListener(e,()=>o.own?pin():fit());/* si el teléfono dejó la página corrida al soltar el dedo, vuelve a su sitio */for(const e of ['touchend','touchcancel'])addEventListener(e,()=>setTimeout(pin,320),{passive:true})}
  /* sin zoom, con ningún gesto. Safari no hace caso a la etiqueta viewport, así que se frena en el origen: fuera de los botones el toque no llega
     al navegador (la página lo recibe igual), y en ellos el segundo toque seguido se convierte en una pulsación normal en vez de acercar */
  for(const e of ['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(e,v=>v.preventDefault(),{passive:false,capture:true});
- {let t=0,x=0,y=0,mv=false;const live=e=>e.target.closest?.('button,a,input,label,textarea,select');
- document.addEventListener('touchstart',v=>{const p=v.touches[0];x=p.clientX;y=p.clientY;mv=v.touches.length>1;if(v.cancelable&&(mv||'PANEL'!='1'&&!live(v)))v.preventDefault()},{passive:false,capture:true});
+ /* la lista larga del libro es lo único de la invitación que se desplaza con el dedo */{let t=0,x=0,y=0,mv=false;const rueda=v=>v.touches.length<2&&v.target.closest?.('#todos.rueda'),live=e=>e.target.closest?.('button,a,input,label,textarea,select');
+ document.addEventListener('touchstart',v=>{const p=v.touches[0];x=p.clientX;y=p.clientY;mv=v.touches.length>1;if(v.cancelable&&(mv||'PANEL'!='1'&&!live(v)&&!rueda(v)))v.preventDefault()},{passive:false,capture:true});
  /* los botones responden en el mismo toque: así cuentan todos los toques, por seguidos que sean, y Safari nunca ve un doble toque. Si la página venía rodando, ese toque solo la frena */
- let run=0;document.addEventListener('scroll',()=>run=performance.now(),{passive:true,capture:true});let roll=false;document.addEventListener('touchstart',()=>roll='PANEL'=='1'&&performance.now()-run<120,{passive:true,capture:true});
+ let run=0;document.addEventListener('scroll',()=>run=performance.now(),{passive:true,capture:true});let roll=false;document.addEventListener('touchstart',()=>roll=('PANEL'=='1'||!!document.querySelector('#todos.rueda'))&&performance.now()-run<120,{passive:true,capture:true});
  document.addEventListener('touchend',v=>{const p=v.changedTouches[0],w=performance.now(),two=w-t<380,tap=!mv&&!v.touches.length&&Math.hypot(p.clientX-x,p.clientY-y)<12,b=tap&&!roll&&v.target.closest?.('button');t=w;if(!v.cancelable||v.target.matches?.('input,textarea,select'))return;/* compartir, copiar y pedir permisos van por la pulsación propia del teléfono, que es la que los autoriza */if(b&&!b.matches('.share,.t,#avisa,#luego,.link:not([data-next]):not(#redo):not(#keep):not(#no):not(#dejar7),#n-pubs,#n-send,#n-bellb')){v.preventDefault();if(!b.disabled)b.click();return}if(two&&(tap||mv)){v.preventDefault();live(v)?.click?.()}},{passive:false,capture:true});
  /* si aun así la página quedó acercada (un ajuste de accesibilidad, otra app), se devuelve sola a su tamaño */
  const V=window.visualViewport,M=document.querySelector('meta[name=viewport]');let z=0;if(V&&M){const base=M.content;V.addEventListener('resize',()=>{clearTimeout(z);if(V.scale>1.02)z=setTimeout(()=>{if(V.scale<=1.02)return;M.content='width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1.0001,user-scalable=no,viewport-fit=cover';setTimeout(()=>{M.content=base;o.own?pin():fit()},60)},260)})}}
- document.addEventListener('touchmove',v=>{if(v.cancelable&&('PANEL'!='1'&&!v.target.matches?.('textarea')||v.touches.length>1))v.preventDefault()},{passive:false});addEventListener('wheel',v=>v.ctrlKey&&v.preventDefault(),{passive:false});
+ document.addEventListener('touchmove',v=>{if(v.cancelable&&('PANEL'!='1'&&!v.target.matches?.('textarea:not([readonly])')&&!v.target.closest?.('#todos.rueda')||v.touches.length>1))v.preventDefault()},{passive:false});addEventListener('wheel',v=>v.ctrlKey&&v.preventDefault(),{passive:false});
  if('PANEL'=='1'&&o.ios)d.style.setProperty('--ah',long+o.alto()+'px');return o})();
 /* la playa vive a su propia hora: amanece rosada, al mediodía es blanca, a la hora de la boda se dora y de noche la alumbra la luna */
-window.LUZ=(()=>{const L=[[0,.72,.81,.97],[4.8,.72,.81,.97],[5.8,.97,.90,.93],[7.2,1.02,.98,.95],[9,1,1,1],[15,1,1,1],[16.7,1.03,.985,.93],[17.8,1.05,.945,.865],[18.5,.93,.85,.87],[19.6,.72,.81,.97],[24,.72,.81,.97]];
- const o={rgb:[1,1,1],h:12,noche:false,set(){if('PANEL'=='1')return o;const h=window.PRUEBA?.hora??((Date.now()/36e5-6)%24+24)%24;let i=0;while(L[i+1][0]<h)i++;const a=L[i],b=L[i+1],k=(h-a[0])/(b[0]-a[0]);o.h=h;o.rgb=[1,2,3].map(j=>a[j]+(b[j]-a[j])*k);o.noche=h<5.3||h>18.8;return o}};return o.set()})();
+window.LUZ=(()=>{const L=[[0,.69,.79,.97],[4.8,.69,.79,.97],[5.7,.95,.86,.90],[7,1.04,.965,.905],[9,1.005,1,.985],[15,1,1,1],[16.5,1.035,.98,.915],[17.7,1.075,.925,.80],[18.4,.95,.82,.83],[19.4,.69,.79,.97],[24,.69,.79,.97]],
+ /* por dónde va el sol: rumbo en grados (0 = arriba, sobre el mar; negativo = izquierda) y largo de la sombra por cada unidad de altura.
+    Por la mañana entra por la derecha y las sombras son largas; al mediodía cae casi a plomo; por la tarde pasa a la izquierda y se acuesta sobre el mar. De noche alumbra la luna */
+  P=[[0,30,1.15],[4.9,30,1.15],[5.7,58,1.9],[8,48,1.45],[10,34,1],[12,8,.55],[13.4,-20,.7],[15,-34.1,1.04],[16.5,-38,1.5],[17.8,-24,2.05],[18.6,-12,1.8],[19.5,30,1.15],[24,30,1.15]],
+ /* cielo que reflejan el agua y la arena mojada: horizonte, cenit, nubes y resplandor del sol */
+  C=[[0,.40,.48,.64,.12,.19,.36,.48,.55,.68,.75,.85,1,.20],[4.9,.40,.48,.64,.12,.19,.36,.48,.55,.68,.75,.85,1,.20],[5.8,1,.77,.70,.56,.66,.86,1,.84,.82,1,.72,.52,.42],[7.6,.96,.92,.90,.48,.71,.93,1,.96,.93,1,.86,.66,.32],[9.5,.90,.95,.985,.46,.72,.95,1,.995,.985,1,.92,.78,.26],[15.4,.90,.95,.985,.46,.72,.95,1,.995,.985,1,.92,.78,.26],[16.8,.98,.89,.78,.48,.68,.90,1,.93,.85,1,.80,.52,.42],[17.8,1,.70,.46,.55,.58,.78,1,.79,.62,1,.60,.28,.66],[18.5,.86,.56,.54,.36,.38,.60,.86,.62,.62,1,.55,.36,.40],[19.4,.40,.48,.64,.12,.19,.36,.48,.55,.68,.75,.85,1,.20],[24,.40,.48,.64,.12,.19,.36,.48,.55,.68,.75,.85,1,.20]],
+  en=(T,h)=>{let i=0;while(T[i+1][0]<=h&&i<T.length-2)i++;const a=T[i],b=T[i+1],k=(h-a[0])/(b[0]-a[0]);return a.slice(1).map((v,j)=>v+(b[j+1]-v)*k)};
+ const o={rgb:[1,1,1],h:12,noche:false,set(){const h=window.PRUEBA?.hora??((Date.now()/36e5-6)%24+24)%24;o.h=h;o.rgb=en(L,h);o.noche=h<5.3||h>18.8;
+  /* sol: hacia dónde está · som: cuánto corre la sombra por unidad de altura · sol3, som3: lo mismo para la botella, sin sombras tan largas que se salgan de su dibujo */
+  const [az,k]=en(P,h),x=Math.sin(az*Math.PI/180),y=-Math.cos(az*Math.PI/180),v=k=>{const l=Math.hypot(k,1);return[x*k/l,y*k/l,1/l]};o.k=k;o.sol=v(k);o.som=[-x*k,-y*k];const q=Math.min(k,1.3);o.sol3=v(q);o.som3=[-x*q,-y*q];o.cielo=en(C,h);
+  /* las sombras hechas con CSS se escriben con su alto: --s1 y --s2 lo convierten en desplazamiento (a las 3 de la tarde valen .677 y 1) */const s=document.documentElement.style;s.setProperty('--s1',(o.som[0]/.861).toFixed(3));s.setProperty('--s2',(o.som[1]/.861).toFixed(3));return o}};return o.set()})();
 /* ---- el mar, la luz y el color: las mismas cuentas para el agua de la espera, la invitación, el panel, el libro y la botella ----
    Cinco olas con cresta (suma de senos afilados, con su pendiente exacta) que avanzan hacia la playa: las largas van más rápido que las cortas, como en el agua de verdad.
    De la pendiente sale todo lo demás: el cielo que se refleja (Fresnel), el sol que se quiebra en las crestas, la luz que las atraviesa y dónde nace la espuma */
@@ -44,19 +55,21 @@ window.OLAS=[[.12,.993,.0331,2.1,4.6,1.7],[-.34,.94,.0532,2.66,2.5,1.8],[.52,.85
 window.VAGA=(x,y,t)=>[34*Math.sin(y*.0067+t*.13+1.3)+15*Math.sin(y*.0151+x*.0058-t*.19),26*Math.sin(x*.0083-t*.11)+14*Math.sin(x*.0177-y*.0049+t*.17+2.1)];
 window.TREN=OLAS.map(([x,y,k,w],i)=>{const a=.30+.11*(i*7%4),b=.15+.05*(i*5%3);return[-y*k*a+x*k*.05,x*k*a+y*k*.05,w*.05+.03*i,i*2.4,x*k*b,y*k*b,w*b*.55,i*1.7+1]});
 window.GRUPO=(i,x,y,t)=>{const q=TREN[i],g=.5+.25*(Math.sin(x*q[0]+y*q[1]+t*q[2]+q[3])+Math.sin(x*q[4]+y*q[5]-t*q[6]+q[7]));return .16+1.5*g*g*(3-2*g)};
-window.MARGL=(()=>{const f=x=>(+x).toFixed(4);return`
+window.MARGL=(()=>{const f=x=>(+x).toFixed(4),v=(a,i=0,n=3)=>`vec${n}(${a.slice(i,i+n).map(f).join()})`,C=LUZ.cielo,S=LUZ.som,am=1.25*Math.min(1.14,.80+.20*LUZ.k)/Math.hypot(...S);return`
+/* el sol de la hora en que se abrió: SOL apunta hacia él, SD es la sombra de una altura de 1 (medida a lo alto) y LD la luz rasante que dibuja los relieves */
+const vec3 SOL=${v(LUZ.sol)};const vec2 SD=${v([S[0]/.861,S[1]/.861],0,2)},LD=${v([S[0]*am,S[1]*am],0,2)};const float SK=${f(LUZ.k)};
 vec2 vaga(vec2 p){return vec2(34.*sin(p.y*.0067+T*.13+1.3)+15.*sin(p.y*.0151+p.x*.0058-T*.19),26.*sin(p.x*.0083-T*.11)+14.*sin(p.x*.0177-p.y*.0049+T*.17+2.1));}
 vec3 ola(vec2 p){float h=0.,f,e,q;vec2 g=vec2(0.),z=p;p+=vaga(p);${OLAS.map(([x,y,k,w,a,s],i)=>{const t=TREN[i].map(v=>(+v).toFixed(6));return`q=.5+.25*(sin(dot(z,vec2(${t[0]},${t[1]}))+T*${t[2]}+${t[3]})+sin(dot(z,vec2(${t[4]},${t[5]}))-T*${t[6]}+${t[7]}));f=dot(p,vec2(${f(x)},${f(y)}))*${f(k)}-T*${f(w)};e=(.16+1.5*q*q*(3.-2.*q))*${f(a)}*exp(${f(s)}*(sin(f)-1.));h+=e;g+=vec2(${f(x)},${f(y)})*(${f(k*s)}*cos(f)*e);`}).join('')}return vec3(h,g);}
 /* cielo del Pacífico: más claro hacia el horizonte, con nubes que pasan despacio y el resplandor alrededor del sol */
-vec3 cielo(vec3 r){float c=n(r.xy*2.6+vec2(T*.035,3.))*.62+n(r.xy*6.1-vec2(T*.05,0.))*.38;vec3 s=mix(vec3(.90,.95,.985),vec3(.46,.72,.95),smoothstep(.55,1.,r.z));s=mix(s,vec3(1.,.995,.985),smoothstep(.50,.80,c)*.75);float d=max(dot(r,normalize(vec3(-.42,-.62,.72))),0.);return s+vec3(1.,.92,.78)*pow(d,14.)*.26;}
+vec3 cielo(vec3 r){float c=n(r.xy*2.6+vec2(T*.035,3.))*.62+n(r.xy*6.1-vec2(T*.05,0.))*.38;vec3 s=mix(${v(C)},${v(C,3)},smoothstep(.55,1.,r.z));s=mix(s,${v(C,6)},smoothstep(.50,.80,c)*.75);float d=max(dot(r,SOL),0.);return s+${v(C,9)}*pow(d,14.)*${f(C[12])};}
 /* w: altura y pendiente de las olas; d: cuánto mar hay por delante de la orilla; cz: red de luz del fondo */
 vec3 mar(vec2 p,float d,vec3 w,float cz){float m=smoothstep(6.,170.,d);vec2 mi=vec2(n(p*.15+vec2(T*1.1,2.)),n(p*.15+vec2(7.,-T*.95)))-.5+.45*(vec2(n(p*.37-vec2(T*1.5,0.)),n(p*.37+vec2(3.,T*1.3)))-.5);
- vec2 g=(w.yz*1.15+mi*.16)*m;vec3 N=normalize(vec3(-g,1.)),V=vec3(0.,.3714,.9285),L=vec3(-.4042,-.5966,.6929);float cr=smoothstep(3.6,8.2,w.x)*m,pr=d-(w.x-3.6)*7.*m;
+ vec2 g=(w.yz*1.15+mi*.16)*m;vec3 N=normalize(vec3(-g,1.)),V=vec3(0.,.3714,.9285),L=SOL;float cr=smoothstep(3.6,8.2,w.x)*m,pr=d-(w.x-3.6)*7.*m;
  /* el agua se come primero el rojo y después el verde: de arena dorada a turquesa y a azul */
  vec3 c=mix(vec3(.84,.955,1.),vec3(.52,.835,.975),smoothstep(0.,85.,pr));c=mix(c,vec3(.33,.675,.85),smoothstep(105.,520.,pr));c=mix(c,vec3(.235,.565,.765),smoothstep(480.,1000.,pr)*.7);
- c*=1.+(dot(N,L)-.6929)*.62*m;c+=cz*vec3(.29,.265,.22)*(1.-.35*cr);c+=vec3(.02,.15,.13)*cr*(.6+.8*max(0.,g.y*1.6+.3));
+ c*=1.+(dot(N,L)-SOL.z)*.62*m;c+=cz*vec3(.29,.265,.22)*(1.-.35*cr);c+=vec3(.02,.15,.13)*cr*(.6+.8*max(0.,g.y*1.6+.3));
  float nv=max(dot(N,V),0.),F=.035+1.9*pow(1.-nv,1.45);vec3 r=reflect(-V,N);c=mix(c,cielo(r),clamp(F,0.,.62)*m*.80);
- vec3 H=normalize(L+V);float s=max(dot(N,H),0.),s2=s*s,s8=s2*s2*s2*s2,s64=s8*s8*s8*s8*s8*s8*s8*s8;c+=vec3(1.,.955,.86)*(s64*s64*s8*.85+s8*s8*s2*.085)*m;return c;}
+ vec3 H=normalize(L+V);float s=max(dot(N,H),0.),s2=s*s,s8=s2*s2*s2*s2,s64=s8*s8*s8*s8*s8*s8*s8*s8;c+=mix(vec3(1.,.955,.86),${v(C,9)},.6)*(s64*s64*s8*.85+s8*s8*s2*.085)*m;return c;}
 /* revelado: negros con un poco de azul de mar, luces tibias, arena más dorada y las altas luces que se curvan en vez de quemarse */
 vec3 rev(vec3 c){c=max(c,0.);float l=dot(c,vec3(.2126,.7152,.0722)),t=smoothstep(.015,.16,c.r-c.b);c*=mix(vec3(1.),vec3(1.055,1.005,.925),t);c=mix(vec3(l),c,mix(1.03,1.10,t));vec3 q=clamp(c,0.,1.);c=mix(c,q*q*(3.-2.*q),mix(.12,.22,t)*step(c,vec3(1.)));c+=vec3(-.010,.002,.020)*(1.-l)*(1.-l);c*=mix(vec3(1.),vec3(1.012,1.,.985),smoothstep(.55,1.,l));return mix(c,.88+.12*(1.-exp(-(c-.88)/.12)),step(.88,c));}
 `})();

@@ -25,6 +25,7 @@ function preparar() {
   p.setColumnWidth(1, 900);
   // el lugar vive solo aquí: la página pública no lo trae, se entrega únicamente a quien abre un enlace vigente
   if (!p.getRange('A5').getValue()) p.getRange('A5:A7').setValues([['Lugar (columna B)'], ['Ciudad (columna B)'], ['Enlace del mapa (columna B)']]);
+  if (!p.getRange('A9').getValue()) p.getRange('A9:A11').setValues([['Banco, para transferencias (columna B)'], ['Número de cuenta (columna B)'], ['A nombre de (columna B)']]);
 }
 /** Última hora para responder: 6 de febrero de 2027, medianoche de Nicaragua. */
 const LIMITE = Date.UTC(2027, 1, 7, 6);
@@ -42,7 +43,7 @@ const ESTADO = { 'Confirmó': 'si', 'No asistirá': 'no' }, TEXTO = { si: 'Confi
 
 /* La lista se guarda 20 segundos en memoria para responder más rápido a quien solo mira; todo lo que escribe lee siempre la hoja. */
 const memoria = () => CacheService.getScriptCache();
-const olvida = () => { try { memoria().removeAll(['filas', 'lugar']); } catch (x) {} };
+const olvida = () => { try { memoria().removeAll(['filas', 'lugar', 'regalo']); } catch (x) {} };
 function recuerda(k, f) {
   try { const v = memoria().get(k); if (v) return JSON.parse(v); } catch (x) {}
   const v = f();
@@ -61,6 +62,12 @@ function filas() {
     rt: r[6] ? new Date(r[6]).getTime() : 0, at: r[7] ? new Date(r[7]).getTime() : 0 })).filter(g => /^inv-/.test(g.id));
 }
 const lugar = () => recuerda('lugar', leerLugar);
+/** Datos para una transferencia (Panel, B9:B11). Solo los recibe quien confirmó que viene; si la cuenta está vacía, la invitación no ofrece esa opción. */
+const regalo = () => recuerda('regalo', leerRegalo);
+function leerRegalo() {
+  const p = SpreadsheetApp.getActive().getSheetByName('Panel'), v = p ? p.getRange('B9:B11').getDisplayValues().map(r => String(r[0]).trim()) : [];
+  return v[1] ? { b: v[0], c: v[1], n: v[2] } : { b: '', c: '', n: '' };
+}
 function leerLugar() {
   const p = SpreadsheetApp.getActive().getSheetByName('Panel'), v = p ? p.getRange('B5:B7').getValues().map(r => String(r[0]).trim()) : [];
   return v[0] ? { n: v[0], t: v[1], m: /^https:\/\//.test(v[2]) ? v[2] : '' } : null;
@@ -103,7 +110,7 @@ function conTurno(f) {
 const busca = id => filas().find(g => g.id === String(id));
 
 /** Lo único que puede leer un invitado: su propia invitación y el lugar. */
-const suya = g => ({ name: g.name, seats: g.seats, status: g.status, count: g.count, v: g.rt, lugar: lugar() });
+const suya = g => ({ name: g.name, seats: g.seats, status: g.status, count: g.count, v: g.rt, lugar: lugar(), regalo: g.status === 'si' ? regalo() : null });
 function ver(d) {
   const g = recuerda('filas', filas).find(g => g.id === String(d.id)) || busca(d.id);
   return g ? suya(g) : { gone: true };

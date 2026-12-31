@@ -34,11 +34,12 @@ const API='APIURL';
 async function api(o,ms=15000){if(window.MOCKAPI)return MOCKAPI(o);const c=new AbortController,t=setTimeout(()=>c.abort(),ms);try{const r=await(await fetch(API,{method:'POST',body:JSON.stringify(o),signal:c.signal})).json();if(!r||r.error)throw Error(r?.error||'red');return r}finally{clearTimeout(t)}}
 /* el enlace ya trae nombre y lugares, así que la invitación abre al instante; lo último que guardaron los novios llega enseguida */
 async function sync(){if(!G||sending||VER&&asked)return;const id=G.hash,q=asked;let r;for(let i=0;i<4&&!r;i++)try{r=await api({a:'inv',id})}catch(e){await new Promise(ok=>setTimeout(ok,2500*(i+1)))}if(r&&G?.hash===id&&q===asked)take(r);else if(!r&&G?.hash===id){missed=true;spot_()}}
-let missed=false;
+let missed=false,regalo=null;
 /* mientras la escena de asistencia está abierta, lo que responda otra persona de la familia aparece aquí en segundos */
 let peeking=false;async function peek(){if(!G||VER||peeking||sending||edit||busy||scene!=5||document.hidden||calmNet>Date.now())return;peeking=true;const id=G.hash,q=asked;try{const r=await api({a:'inv',id});if(G?.hash===id&&q===asked&&!edit)take(r)}catch(e){calmNet=Date.now()+3e4}peeking=false}
 let calmNet=0;setInterval(()=>peek(),7000);
-function take(r){if(r.gone){remember(null);MIA.del(G.hash);try{localStorage.removeItem(HERE())}catch(e){}place=null;dead=true;G=null;setup();if(!busy)closed();return}
+/* los datos para una transferencia no viven en la página, que es pública: los entrega la hoja, y solo a quien ya confirmó */
+function take(r){if('regalo' in r){regalo=r.regalo;if(done)cariño()}if(r.gone){remember(null);MIA.del(G.hash);try{localStorage.removeItem(HERE())}catch(e){}place=null;dead=true;G=null;setup();if(!busy)closed();return}
  if(r.lugar){place=r.lugar;missed=false;try{localStorage.setItem(HERE(),JSON.stringify(place))}catch(e){}spot_()}
  const st=r.status=='pendiente'?null:r.status,same=r.name===G.name&&r.seats===G.seats&&st===done&&(!st||G.count==null||r.count===G.count);if(edit)return;
  if(same){const n=G.count;Object.assign(G,{count:r.count,v:r.v});if(n==null&&done)thanks();return}
@@ -48,6 +49,7 @@ function spot_(){const P=G&&place;$$('.where').forEach(e=>e.textContent=P?P.n:''
 
 /* ---------- playa: arena con memoria (humedad, espuma y trazos) + mar ---------- */
 const NOISE=`float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+vec3 rel(vec3 c,float l,vec3 a,vec3 b){return l>0.?c+l*a:max(c+l*b,c*.46);}
 uniform sampler2D Z;float n(vec2 p){vec2 i=floor(p),f=p-i;return textureLod(Z,(i+f*f*(3.-2.*f)+.5)/256.,0.).r;}`,LUZGL='uniform float T;'+MARGL;
 /* el ruido de los sombreadores vive en una textura de 256 × 256: se lee una vez en lugar de calcular cuatro valores por punto */
 let NZ=null;const noiseTex=()=>{if(!NZ){NZ=new Uint8Array(65536);const f=x=>x-Math.floor(x);for(let y=0;y<256;y++)for(let x=0;x<256;x++){let a=f(x*123.34),b=f(y*456.21);const d=a*(a+45.32)+b*(b+45.32);NZ[y*256+x]=f((a+d)*(b+d))*255}}return NZ};
@@ -107,7 +109,7 @@ float ca(vec2 uv){vec2 p=mod(uv*6.2831,6.2831)-250.,i=p;float c=1.;for(int k=0;k
 void main(){o=vec4(sqrt(min(ca(gl_FragCoord.xy/256.),4.)*.25));}`;
 const FS_SEA=`#version 300 es
 #define CAMPO 1
-precision highp float;precision highp sampler2D;out vec4 o;${NOISE}${LUZGL}${SANDFN}uniform sampler2D E,C;uniform vec2 TL;uniform vec4 B;uniform vec2 BO,EM;uniform vec4 SL,Q;uniform float TU,EB,V,WU,DV,DP,RF,DL,FO,GO,BU,BV,LI;uniform vec4 QR;uniform sampler2D D;uniform vec4 RP[10],PP[3],PK[3];
+precision highp float;precision highp sampler2D;out vec4 o;${NOISE}${LUZGL}${SANDFN}uniform sampler2D E,C;uniform vec2 TL;uniform vec4 B;uniform vec2 BO,EM;uniform vec4 SL,Q;uniform float SU,TU,EB,V,WU,DV,DP,RF,DL,FO,GO,BU,BV,LI;uniform vec4 QR;uniform sampler2D D;uniform vec4 RP[10],PP[3],PK[3];
 uniform sampler2D WV,WC;uniform vec4 WR;
 float ca(vec2 uv){float v=texture(WC,uv).r;return v*v*4.;}
 vec3 olaT(vec2 p){return CAMPO==1?texture(WV,(p-WR.xy)*WR.zw).xyz:ola(p);}
@@ -115,8 +117,8 @@ ${RED}
 vec2 edge(float x){float f=clamp(x/WU,0.,1.)*255.;int i=int(f);return mix(texelFetch(E,ivec2(i,0),0).rg,texelFetch(E,ivec2(min(i+1,255),0),0).rg,smoothstep(0.,1.,fract(f)));}
 float cov(vec2 q){vec2 a=smoothstep(vec2(0),vec2(.075),q)*smoothstep(vec2(0),vec2(.075),1.-q);return mix(1.,texture(C,q).r,a.x*a.y);}
 float solid(float m,vec2 p){float g=(n(p*2.3)-.5)*.46+(n(p*1.05+7.)-.5)*.30+(n(p*.37)-.5)*.26+(n(p*.12)-.5)*.20;return smoothstep(.42,.58,m+g*smoothstep(0.,.3,m)*smoothstep(1.,.7,m));}
-/* la resaca se lleva la arena en hilos que corren hacia el mar y la deshace grano a grano */
-float film(float m,vec2 p){float s=n(vec2(p.x*.12+n(p*.017)*4.,p.y*.020))*.50+n(vec2(p.x*.40,p.y*.060+9.))*.24+n(p*.9)*.10+h(floor(p*1.55))*.30;s=clamp((s-.22)/.74,0.,1.);return smoothstep(s-.05,s+.05,m*1.12-.06);}
+/* la resaca se lleva la arena por canalitos que se cruzan y se juntan, como en la playa: quedan islas alargadas que se deshacen grano a grano, cada una a su tiempo */
+float film(float m,vec2 p){if(m>.985)return 1.;vec2 w=p+vec2(n(p*.021)-.5,n(p*.021+13.)-.5)*30.;float a=n(vec2(w.x*.062+w.y*.021,w.y*.020-w.x*.012)),b=n(vec2(w.x*.066-w.y*.024+5.,w.y*.019+w.x*.013+9.)),c=1.-abs(a-b)*2.1,s=n(w*.013+3.)*.30+c*.24+n(vec2(w.x*.21+w.y*.05,w.y*.085))*.15+n(p*.62)*.09+h(floor(p*1.7))*.30;s=clamp((s-.24)/.66,0.,1.);return smoothstep(s-.09,s+.07,m*1.16-.08);}
 float psd(vec2 p){vec2 z=p-Q.xy;z=vec2(z.x*QR.x+z.y*QR.y,-z.x*QR.y+z.y*QR.x);vec2 k=abs(z)-Q.zw;return length(max(k,0.))+min(max(k.x,k.y),0.);}
 /* la misma hoja con las esquinas redondeadas, para que su sombra no tenga picos */
 float psr(vec2 p){vec2 z=p-Q.xy;z=vec2(z.x*QR.x+z.y*QR.y,-z.x*QR.y+z.y*QR.x);vec2 k=abs(z)-Q.zw+15.;return length(max(k,0.))+min(max(k.x,k.y),0.)-15.;}
@@ -133,16 +135,16 @@ void main(){vec2 p=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y)/K+O;vec4 u=vec4(0);
  float hon=mix(262.,122.,TU);bool ve=d<hon;
  /* la película de arena que deja la ola: tapa todo al llegar y se la lleva el agua al irse */
  if(BU>0.&&ve){vec2 wq=(p+(vec2(n(p*.045),n(p*.045+9.))-.5)*11.)/HW,we=vec2(3.,3.)/HW;/* mientras la ola entra, la película solo existe donde el agua ya es honda: bajo la orilla transparente se vería su borde */float bm=texture(W,wq).a*mix(smoothstep(70.,210.,edge(p.x).x-p.y),1.,BV);if(bm>.02){vec2 pd=p+vec2(0.,(1.-bm)*20.);wq+=vec2(0.,(1.-bm)*6.)/HW;float a=film(bm,pd);
-  float gx=texture(W,wq+vec2(we.x,0)).a-texture(W,wq-vec2(we.x,0)).a,gy=texture(W,wq+vec2(0,we.y)).a-texture(W,wq-vec2(0,we.y)).a,l=dot(vec2(gx,gy),LD)*1.1*(.7+.6*n(p*.8));vec3 c=sand(pd);c+=l>0.?l*vec3(.30,.28,.24):l*vec3(.40,.42,.44);
+  float gx=texture(W,wq+vec2(we.x,0)).a-texture(W,wq-vec2(we.x,0)).a,gy=texture(W,wq+vec2(0,we.y)).a-texture(W,wq-vec2(0,we.y)).a,l=dot(vec2(gx,gy),LD)*1.1*(.7+.6*n(p*.8));vec3 c=sand(pd);c=rel(c,l,vec3(.30,.28,.24),vec3(.40,.42,.44));
   float sh=film(bm,pd-SD*2.)*.30*bm;u=mix(vec4(vec3(.17,.12,.07)*sh,sh),vec4(c,1.),a);}}
  vec2 q0=(p-B.xy)/B.zw;
  if(ve&&V>0.&&q0.x>0.&&q0.y>0.&&q0.x<1.&&q0.y<1.){float m=cov(q0),a=solid(m,p);if(GO>0.){float g=.10+.66*h(floor(p*1.45))+.20*n(p*.33);a=mix(a,smoothstep(g-.10,g+.10,m*1.06),smoothstep(0.,.55,GO));}vec2 e=2.6/B.zw;
   float gx=cov(q0+vec2(e.x,0))-cov(q0-vec2(e.x,0)),gy=cov(q0+vec2(0,e.y))-cov(q0-vec2(0,e.y));
   float rim=smoothstep(1.,.62,m),l=dot(vec2(gx,gy),LD)*1.5*(.75+.5*n(p*.8));float ins=smoothstep(3.,-1.,psd(p));vec3 c=sand(p-vec2(0.,FO*ins));
   vec2 md=(q0-.5)*2.;float mo=smoothstep(1.,.55,length(md*vec2(1.,.98)));c*=1.+mo*.045*(-md.x*.6-md.y);
-  c+=l>0.?l*vec3(.30,.28,.24):l*vec3(.42,.44,.46);c*=1.+rim*.05;
+  c=rel(c,l,vec3(.30,.28,.24),vec3(.42,.44,.46));c*=1.+rim*.05;
   float sh=solid(cov(q0-SD*5./B.zw),p-SD*5.)*.42+cov(q0-SD*11./B.zw)*.16;
-  vec4 cu=mix(vec4(vec3(.17,.12,.07)*sh,sh),vec4(c,1.),a)*V*mix(1.,ins,smoothstep(-.12,.12,GO*1.3-.14-(.62*n(p*.045)+.38*h(floor(p*1.4)))));/* la capa termina sin canto: se funde con la playa, que es la misma arena */cu*=smoothstep(0.,12.,min(q0.y,1.-q0.y)*B.w);u+=cu*(1.-u.a);}
+  vec4 cu=mix(vec4(vec3(.17,.12,.07)*sh,sh),vec4(c,1.),a)*V*mix(1.,ins,smoothstep(-.12,.12,GO*1.3-.14-(.62*n(p*.045)+.38*h(floor(p*1.4)))));/* la capa termina sin canto: se funde con la playa, que es la misma arena */cu*=smoothstep(0.,1.,min(q0.y,1.-q0.y)*B.w/26.-.75*n(p*.055+3.)*smoothstep(26.,0.,min(q0.y,1.-q0.y)*B.w));u+=cu*(1.-u.a);}
  /* toda la arena que toca una tarjeta o una concha se mueve con ella: el arrastre es total al contacto y se apaga con la distancia, sin cortes */
  vec2 vk=K/R,p_=p;if(EM.x+abs(EM.y)>.001){float es=sin(EM.y),ec=cos(EM.y);vec2 z=p-Q.xy-vec2(0.,EM.x);p_=Q.xy+vec2(z.x*ec+z.y*es,z.y*ec-z.x*es);}vec2 sp=p_;float cg=psd(p_),lf=0.,wc=EM.x+abs(EM.y)>.001?smoothstep(64.,54.,cg):smoothstep(36.,3.,cg);
  if(dot(TL,TL)>1e-7){vec2 o=O+R*.5/K,z=p_-o;float sx=sin(TL.x),cx=cos(TL.x),sy=sin(TL.y),cy=cos(TL.y),P=1./900.;
@@ -154,7 +156,7 @@ void main(){vec2 p=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y)/K+O;vec4 u=vec4(0);
   vec2 P=P0+.3*vec2(SL.x*ww.x-SL.y*ww.y,SL.z*ww.z-SL.w*ww.w)*smoothstep(0.,-16.,cg),pk=(P-O)*vk;vec4 dm=texture(D,pk);float og=on;
   if(dm.r+og*dm.b>.004){float dry=dq*(1.-smoothstep(0.,40.,d)),hk=kk*mix(1.+.45*min(sl,1.)*n(p*.07),1.-.62*min(sl,1.)*(.55+.9*n(P*.09)),ci),cp=(cg<40.?creep(P,cg):1.)*li_(P0,cg),m=dm.r*dry*hk*cp,a=solid(m,P);vec2 e=2.2*vk;
   float gx=texture(D,pk+vec2(e.x,0)).r-texture(D,pk-vec2(e.x,0)).r,gy=texture(D,pk+vec2(0,e.y)).r-texture(D,pk-vec2(0,e.y)).r,l=dot(vec2(gx,gy),LD)*dry*hk*cp*(.7+.6*n(P*.8));
-  vec3 c=sand(P);l*=mix(smoothstep(.45,.85,m),1.,og);c+=l>0.?l*vec3(.34,.31,.26):l*vec3(.42,.44,.46)*mix(.38,1.,og);
+  vec3 c=sand(P);l*=mix(smoothstep(.45,.85,m),1.,og);c=rel(c,l,vec3(.34,.31,.26),vec3(.42,.44,.46)*mix(.38,1.,og));
   float sh=og*(solid(texture(D,pk-SD*3.8*vk).r*dry*hk*cp,P-SD*3.8)*.27+smoothstep(.12,.8,texture(D,pk-SD*8.*vk).r*dry*hk*cp)*.16);
   vec4 w=vec4(vec3(.17,.12,.07)*sh,sh);
   vec2 gc=floor(P/4.6),gp=(gc+.2+.6*vec2(h(gc),h(gc+17.)))*4.6;float gr=mix(.38,.95,h(gc+31.)),lo=step(1.-dm.b*dry*.42*(1.-.8*min(sl,1.)),h(gc+53.))*og*(1.-ci);
@@ -162,7 +164,7 @@ void main(){vec2 p=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y)/K+O;vec4 u=vec4(0);
   w=mix(w,vec4(vec3(.17,.12,.07),1.),gs*(1.-w.a));vec3 gcol=mix(vec3(.62,.50,.36),vec3(.95,.88,.76),h(gc+71.))*(1.12-.35*smoothstep(-gr,gr,P.y-gp.y+P.x-gp.x));
   w=mix(w,vec4(gcol,1.),ga);w=mix(w,vec4(c,1.),a);u+=w*(1.-u.a);}}
  if(DV>.01&&QR.w>0.&&u.a<.99&&d<50.){float m=rim_(P0)*DV*creep(P0,cg)*li_(P0,cg);if(m>.03){float a=solid(m,P0),l=((rim_(P0+vec2(1.6,0.))-rim_(P0-vec2(1.6,0.)))*LD.x+(rim_(P0+vec2(0.,1.6))-rim_(P0-vec2(0.,1.6)))*LD.y)*DV*(.7+.6*n(P0*.8));
-  vec3 c=sand(P0);c+=l>0.?l*vec3(.36,.33,.28):l*vec3(.36,.38,.40);float sh=on*solid(rim_(P0-SD*2.8)*DV,P0-SD*2.8)*.24;u+=mix(vec4(vec3(.17,.12,.07)*sh,sh),vec4(c,1.),a)*(1.-u.a);}}
+  vec3 c=sand(P0);c=rel(c,l,vec3(.36,.33,.28),vec3(.36,.38,.40));float sh=on*solid(rim_(P0-SD*2.8)*DV,P0-SD*2.8)*.24;u+=mix(vec4(vec3(.17,.12,.07)*sh,sh),vec4(c,1.),a)*(1.-u.a);}}
  /* sombra de la hoja: sale de su silueta exacta y de cuánto se levantó en ese punto; cuanto más alta, más lejos y más difusa */
  if(QR.w>0.&&DV>.01&&d<0.&&cg>-14.&&cg<64.&&dot(TL,TL)>1e-7){float up=.5*(lf+sqrt(lf*lf+.03))*DV*smoothstep(64.,26.,cg);vec2 of=SD*(1.6+12.5*up);float bl=5.+24.*up,k=smoothstep(bl,-bl*1.3,psr(p_-of))*smoothstep(-1.6,1.6,psr(sp))*.34*(1.-exp(-2.6*max(up-.087*DV,0.)));u=vec4(u.rgb*(1.-k)+vec3(.15,.10,.06)*k,u.a*(1.-k)+k);}
  if(DL>0.){float k=DL*(smoothstep(.40,.74,n(p*.0062+vec2(T*.022,2.))*.7+n(p*.015-vec2(T*.03,0.))*.3));u=vec4(u.rgb*(1.-k)+vec3(.09,.06,.04)*k,u.a*(1.-k)+k);}
@@ -183,9 +185,15 @@ void main(){vec2 p=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y)/K+O;vec4 u=vec4(0);
  {float b2=texture(F,fu*2.6+vec2(.17,.31)).r;f=clamp(f*(.80+.42*b2)-.05*(1.-b2),0.,1.);}
  vec4 wt=vec4(c*a,a);if(RF>0.&&d<300.){vec3 sb=sand(p+(q*15.+rn*13.-wv.yz*20.)*smoothstep(0.,46.,d));sb*=vec3(.90,.97,1.03)*(1.-.17*fs*(1.-a));sb+=(cz*.34+rl*.16)*vec3(.9,.95,.9)*smoothstep(4.,50.,d);wt=mix(wt,vec4(mix(sb,c,a),1.),RF);}
  vec4 col=mix(vec4(vec3(.19,.14,.09)*s,s),wt,smoothstep(-1.,3.,d));
+ /* la ola que entra arranca arena del fondo: detrás del frente va una nube revuelta, con granos que giran y se quedan atrás, y la espuma encima en jirones */
+ if(SU>.01&&d>0.&&d<175.){float w=n(vec2(p.x*.021+3.,T*.33));vec2 r=vec2(p.x+q.x*46.,d+q.y*46.+T*21.);float b1=n(r*vec2(.030,.043)+vec2(0.,T*.25)),b2=n(r*.092+vec2(b1*3.,-T*.5)),b3=n(r*.27+b2*2.),nb=b1*.50+b2*.32+b3*.18,k=SU*smoothstep(1.,11.,d)*(1.-smoothstep(26.+34.*w,84.+88.*w,d));
+  float dn=k*smoothstep(.36,.68,nb+.10*(1.-smoothstep(8.,60.,d))),g=h(floor(r*1.55)),g2=h(floor(r*.95+40.));vec3 ar=sand(p+(r-vec2(p.x,d+T*21.))*.5)*mix(vec3(.80,.77,.74),vec3(1.05,1.03,1.),b3);ar*=.84+.32*g;
+  col=mix(col,vec4(ar,1.),dn*(.66+.26*b2));float sp=smoothstep(.93,.97,g2)*k*(1.-dn)*.75;col=mix(col,vec4(vec3(.52,.39,.25)*(.8+.5*g),1.),sp);f*=1.-dn*(.40+.42*b3);}
  vec3 fc=vec3(.965,.985,1.)+clamp(f1-fl,-.6,.6)*vec3(.17,.14,.11)-vec3(.075,.05,.03)*(1.-smoothstep(.2,.9,f));col=mix(col,vec4(min(fc,vec3(1.)),1.),f*smoothstep(-6.,2.,d+6.));
  u=col+u*(1.-col.a);}
  /* el revelado va sobre el color, no sobre la transparencia */if(u.a>.002)u.rgb=rev(u.rgb/u.a*LU)*u.a;o=u;}`;
+const FS_PASA=`#version 300 es
+precision highp float;uniform sampler2D X;uniform vec4 Z;out vec4 o;void main(){o=texture(X,min(gl_FragCoord.xy*Z.xy,Z.zw));}`;
 const VS='#version 300 es\nin vec2 a;void main(){gl_Position=vec4(a,0,1);}';
 /* nitidez: hasta 2 puntos por píxel, con un tope de trabajo para que siga fluido */
 /* cede un cuadro para que el agua no se detenga mientras se prepara lo demás */
@@ -203,26 +211,33 @@ class Layer{constructor(cv,fs,alpha){this.fs=fs;this.alpha=alpha;this.hold(cv)}
  make(imgs){this.imgs=imgs;if(!this.p||this.again)this.ask();this.again=true;this.u={};const g=this.g,p=this.p;if(!g||g.isContextLost())return false;
   if(!g.getProgramParameter(p,g.LINK_STATUS)){console.error((g.getAttachedShaders(p)||[]).map(x=>g.getShaderInfoLog(x)).join());return false}g.useProgram(p);
   g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);const l=g.getAttribLocation(p,'a');g.enableVertexAttribArray(l);g.vertexAttribPointer(l,2,g.FLOAT,false,0,0);
-  this.u={};this.unit={};g.pixelStorei(g.UNPACK_ALIGNMENT,1);let i=0;
+  this.u={};this.uv={};this.tz={};this.wv=0;this.unit={};g.pixelStorei(g.UNPACK_ALIGNMENT,1);let i=0;
   for(const k of ['S','W','F','G','M','E','C','D','L','Z']){const loc=g.getUniformLocation(p,k);if(!loc)continue;this.unit[k]=i;g.uniform1i(loc,i);g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D,g.createTexture());
    const near=k==='E',rep=k==='F'||k==='S'?g.MIRRORED_REPEAT:k==='G'||k==='Z'?g.REPEAT:g.CLAMP_TO_EDGE,mip=k==='S'||k==='F'||k==='G';g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,rep);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,k==='S'||k==='G'||k==='Z'?rep:g.CLAMP_TO_EDGE);if(k==='Z')g.texImage2D(g.TEXTURE_2D,0,g.R8,256,256,0,g.RED,g.UNSIGNED_BYTE,noiseTex());
    if(mip){g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,imgs[k]);g.generateMipmap(g.TEXTURE_2D)}
    g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,near?g.NEAREST:mip?g.LINEAR_MIPMAP_LINEAR:g.LINEAR);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,near?g.NEAREST:g.LINEAR);i++}
-  if(this===sea)this.campos(l,i);
+  this.lz=null;if(this===sea){this.campos(l,i);this.lienzo(l,i+2)}
   this.ok=true;this.cv.style.visibility='';this.size();spanG[0]=0;spanG[1]=1e4;dirtyM=dirtyC=dirtyD=dirtyL=true;return true}
+ /* el mar se pinta en un lienzo aparte y luego se copia entero a la pantalla. Con la ola encima se usa solo una parte de ese lienzo: baja el trabajo sin tocar el tamaño del que se ve,
+    que era lo que congelaba la pantalla al empezar y al terminar cada ola */
+ lienzo(l,u){const g=this.g,p=g.createProgram();for(const [t,s] of [[g.VERTEX_SHADER,VS],[g.FRAGMENT_SHADER,FS_PASA]]){const x=g.createShader(t);g.shaderSource(x,s);g.compileShader(x);g.attachShader(p,x)}g.bindAttribLocation(p,l,'a');g.linkProgram(p);
+  const t=g.createTexture(),b=g.createFramebuffer();g.activeTexture(g.TEXTURE0+u);g.bindTexture(g.TEXTURE_2D,t);for(const [a,v] of [[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,a,v);
+  g.useProgram(p);g.uniform1i(g.getUniformLocation(p,'X'),u);this.lz={p,t,b,u,Z:g.getUniformLocation(p,'Z')};g.useProgram(this.p)}
+ mide(){const g=this.g,z=this.lz;if(!z)return;g.activeTexture(g.TEXTURE0+z.u);g.bindTexture(g.TEXTURE_2D,z.t);g.texImage2D(g.TEXTURE_2D,0,g.RGBA8,this.cv.width,this.cv.height,0,g.RGBA,g.UNSIGNED_BYTE,null);g.bindFramebuffer(g.FRAMEBUFFER,z.b);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,z.t,0);const ok=g.checkFramebufferStatus(g.FRAMEBUFFER)==g.FRAMEBUFFER_COMPLETE;g.bindFramebuffer(g.FRAMEBUFFER,null);if(!ok)this.lz=null}
  campos(l,i){const g=this.g,pr=fs=>{const p=g.createProgram();for(const [t,s] of [[g.VERTEX_SHADER,VS],[g.FRAGMENT_SHADER,fs]]){const x=g.createShader(t);g.shaderSource(x,s);g.compileShader(x);g.attachShader(p,x)}g.bindAttribLocation(p,l,'a');g.linkProgram(p);return{p,T:g.getUniformLocation(p,'T'),WO:g.getUniformLocation(p,'WO')}};
   const tx=(k,u,f,w,h,wr)=>{const t=g.createTexture(),b=g.createFramebuffer();g.activeTexture(g.TEXTURE0+u);g.bindTexture(g.TEXTURE_2D,t);g.texStorage2D(g.TEXTURE_2D,1,f,w,h);for(const [a,v] of [[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,wr],[g.TEXTURE_WRAP_T,wr]])g.texParameteri(g.TEXTURE_2D,a,v);g.bindFramebuffer(g.FRAMEBUFFER,b);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,t,0);g.bindFramebuffer(g.FRAMEBUFFER,null);g.uniform1i(g.getUniformLocation(this.p,k),u);return{b,t,w,h,...pr(k==='WV'?FS_OLA:FS_RED)}};
   const w=Math.ceil((WU+80)/2.5),h=Math.ceil((HU+80)/2.5);this.cR=tx('WC',i,g.RGBA8,256,256,g.REPEAT);this.cO=this.hf?tx('WV',i+1,g.RGBA16F,w,h,g.CLAMP_TO_EDGE):(g.uniform1i(g.getUniformLocation(this.p,'WV'),i),null);this.cW=[WU,HU,l,i];g.useProgram(this.p);g.uniform4f(g.getUniformLocation(this.p,'WR'),-40,-40,1/(w*2.5),1/(h*2.5))}
  campo(t){const g=this.g;if(this.cW[0]!=WU||this.cW[1]!=HU){for(const c of [this.cR,this.cO])if(c){g.deleteFramebuffer(c.b);g.deleteTexture(c.t);g.deleteProgram(c.p)}this.campos(this.cW[2],this.cW[3])}for(const c of [this.cR,this.cO]){if(!c)continue;g.useProgram(c.p);g.uniform1f(c.T,t%900);if(c.WO)g.uniform4f(c.WO,-40,-40,2.5,0);g.bindFramebuffer(g.FRAMEBUFFER,c.b);g.viewport(0,0,c.w,c.h);const y=c===this.cO&&this.part?Math.min(c.h,Math.ceil((this.part+80)/2.5)):0;if(y){g.enable(g.SCISSOR_TEST);g.scissor(0,0,c.w,y)}g.drawArrays(g.TRIANGLES,0,3);if(y)g.disable(g.SCISSOR_TEST)}g.bindFramebuffer(g.FRAMEBUFFER,null);g.viewport(0,0,this.cv.width,this.cv.height);g.useProgram(this.p)}
- uni(k,...v){if(!(k in this.u))this.u[k]=this.g.getUniformLocation(this.p,k);const l=this.u[k];if(l)this.g['uniform'+v.length+'f'](l,...v)}
+ uni(k,...v){const q=this.uv||(this.uv={}),w=q[k];if(w&&w.length==v.length){let i=v.length;while(i&&w[i-1]===v[i-1])i--;if(!i)return}q[k]=v;if(!(k in this.u))this.u[k]=this.g.getUniformLocation(this.p,k);const l=this.u[k];if(l)this.g['uniform'+v.length+'f'](l,...v)}
  bind(k){this.g.activeTexture(this.g.TEXTURE0+this.unit[k])}
- size(){if(!this.g)return;const tall=VJ&&this===ground?2:1,d=res((this===ground?5.6e6:3.4e6)/tall);this.cv.width=Math.round(VW*d);this.cv.height=Math.round(VH*d*tall);if(this===ground)this.cv.style.height=tall>1?VH*2+'px':'';this.g.viewport(0,0,this.cv.width,this.cv.height);this.all=true;spanG[0]=0;spanG[1]=1e4}
- draw(t){if(this.cR)this.campo(t);const g=this.g,w=VW/U,k=Math.max(1,VH/U/693);this.uni('R',this.cv.width,this.cv.height);this.uni('K',this.cv.width/VW*U);this.uni('LU',...LUZ.rgb);this.uni('O',0,this===ground?groundY:0);this.uni('HW',WU,HU);this.uni('T',t%900);
+ sube(k,f,w,h,fo,ty,d){const g=this.g,z=this.tz||(this.tz={});this.bind(k);if(z[k]===w+'x'+h)g.texSubImage2D(g.TEXTURE_2D,0,0,0,w,h,fo,ty,d);else{z[k]=w+'x'+h;g.texImage2D(g.TEXTURE_2D,0,f,w,h,0,fo,ty,d)}}
+ size(){if(!this.g)return;const tall=VJ&&this===ground?2:1,d=res((this===ground?5.6e6:3.4e6)/tall);this.cv.width=Math.round(VW*d);this.cv.height=Math.round(VH*d*tall);if(this===ground)this.cv.style.height=tall>1?VH*2+'px':'';this.g.viewport(0,0,this.cv.width,this.cv.height);this.mide();this.all=true;spanG[0]=0;spanG[1]=1e4}
+ draw(t){if(this.cR)this.campo(t);const g=this.g,w=VW/U,k=Math.max(1,VH/U/693),lz=this.lz,cw=this.cv.width,ch=this.cv.height,W=lz?Math.ceil(cw*(this.esc||1)):cw,A=lz?Math.ceil(ch*(this.esc||1)):ch;if(lz){g.bindFramebuffer(g.FRAMEBUFFER,lz.b);g.viewport(0,0,W,A)}this.uni('R',W,A);this.uni('K',W/VW*U);this.uni('LU',...LUZ.rgb);this.uni('O',0,this===ground?groundY:0);this.uni('HW',WU,HU);this.uni('T',t%900);
   this.g.uniform4f(this.u.CV4||(this.u.CV4=g.getUniformLocation(this.p,'CV')),0,0,w>520?1:1/Math.max(k,w/390),w>520?1:0);
-  if('W' in this.unit){this.bind('W');g.texImage2D(g.TEXTURE_2D,0,g.RGBA8,gw,gh,0,g.RGBA,g.UNSIGNED_BYTE,wetB)}
+  if('W' in this.unit&&this.wv!==wetV){this.wv=wetV;this.sube('W',g.RGBA8,gw,gh,g.RGBA,g.UNSIGNED_BYTE,wetB)}
   if('M' in this.unit){this.uni('MR',sx0,0,sw,sh);letters();this.uni('LR',(WU-390)/2,SRC?0:(HU-780)/2,390,780);this.uni('SR',...pulse.r);this.uni('SP',pulse.k)}
   /* en el panel solo se repinta la franja que toca el agua */
-  const sk=!VJ&&OY>140?Math.max(0,OY-128)/U:0,y=this.part||(sk?HU+2:0);if(y){const s=this.cv.width/VW*U,b=clamp(Math.floor(Math.max(sk,this.from||0)*s),0,this.cv.height),h=clamp(Math.ceil(y*s),b,this.cv.height)-b;g.enable(g.SCISSOR_TEST);g.scissor(0,this.cv.height-b-h,this.cv.width,h)}if(this!==ground){g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT)}g.drawArrays(g.TRIANGLES,0,3);if(!this.part||!this.from)this.drawn=true;if(y)g.disable(g.SCISSOR_TEST)}}
+  const sk=!VJ&&OY>140?Math.max(0,OY-128)/U:0,y=this.part||(sk?HU+2:0);if(y){const s=W/VW*U,b=clamp(Math.floor(Math.max(sk,this.from||0)*s),0,A),h=clamp(Math.ceil(y*s),b,A)-b;g.enable(g.SCISSOR_TEST);g.scissor(0,A-b-h,W,h)}if(this!==ground){g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT)}g.drawArrays(g.TRIANGLES,0,3);if(!this.part||!this.from)this.drawn=true;if(y)g.disable(g.SCISSOR_TEST);if(lz){g.bindFramebuffer(g.FRAMEBUFFER,null);g.viewport(0,0,cw,ch);g.useProgram(lz.p);g.uniform4f(lz.Z,W/cw/cw,A/ch/ch,(W-.5)/cw,(A-.5)/ch);g.drawArrays(g.TRIANGLES,0,3);g.useProgram(this.p)}}}
 /* franja de arena que cambió desde el último dibujo: solo esa se repinta */
 const spanG=[1e9,-1],stain=(a,b)=>{if(a<spanG[0])spanG[0]=a;if(b>spanG[1])spanG[1]=b};
 let dirtyM=true,dirtyC=true,dirtyD=true,dirtyL=true;
@@ -235,7 +250,7 @@ const regrid=(a,w,h,b)=>{if(a.length<9)return b;for(let y=0;y<gh;y++)for(let x=0
 function sizeSea(){penDrop(true);palmAt();const ow=gw,oh=gh,was=[wetF,foamF,lifeF,bareF,capF];WU=VW/U;HU=VH/U;document.documentElement.style.setProperty('--h7',Math.round(390+HU/2-44));ground.size();sea.size();
  gw=Math.round(clamp(WU/5,40,200));gh=Math.round(clamp(HU/5,60,180));wetF=new Float32Array(gw*gh);foamF=new Float32Array(gw*gh);rate=new Float32Array(gw*gh);foamK=new Float32Array(gw*gh);wetB=new Uint8Array(gw*gh*4);const lv=scene==6||!flood?1:0;lifeF=new Float32Array(gw*gh).fill(lv);bareF=new Float32Array(gw*gh).fill(0);capF=new Float32Array(gw*gh).fill(1);
  [wetF,foamF,lifeF,bareF,capF]=[wetF,foamF,lifeF,bareF,capF].map((b,i)=>regrid(was[i],ow,oh,b));
- for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){const X=x/gw*WU,Y=y/gh*HU;rate[y*gw+x]=(.45+1.25*vn(X*.018,Y*.03+5)+.5*vn(X*.07,Y*.09))*(.55+.75*Y/HU);foamK[y*gw+x]=.45+1.9*Math.pow(vn(X*.022+9,Y*.03),1.6)}
+ for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){const X=x/gw*WU,Y=y/gh*HU;rate[y*gw+x]=(.45+1.25*vq(X*.018,Y*.03+5)+.5*vq(X*.07,Y*.09))*(.55+.75*Y/HU);foamK[y*gw+x]=.45+1.9*Math.pow(vq(X*.022+9,Y*.03),1.6)}
  shapes.clear();stagger();sizeSand();fx.width=VW*fxd;fx.height=VH*fxd;inked=true}
 let flood=null;const FULL=()=>HU+110,top0=()=>{if(scene==6)return 0;const y=(HU-780)/2;return y>0||scene>3?y+(OY?[0,22,24,8][scene]||0:0):y*.5};
 /* ninguna ola llega pareja: cada una trae su propio dibujo de lenguas (cuándo llega, hasta dónde sube y cuánto tarda en irse en cada punto) */
@@ -250,33 +265,35 @@ const up_=x=>{const e=1-Math.pow(1-x,2.5);return e*sm(-.05,.22,x)},dn_=x=>x*x*(3
 /* la ola grande tampoco es una línea recta: entra y se retira con un desfase distinto cada vez */
 function stagger(up){const a=Math.random()*90,b=Math.random()*90,d=(Math.random()<.5?-1:1)*(up?.16:.24);let lo=9,hi=0;for(let i=0;i<N;i++){const X=i/(N-1)*WU,z=i/(N-1);lag[i]=(up?.34:.72)*vn(X*.0066+a,2.5)+(up?.07:.16)*vn(X*.019+b,8)+d*z}const w=Math.max(2,Math.round(24/WU*N));for(let k=0;k<2;k++){const o=Float32Array.from(lag);for(let i=0;i<N;i++){let s=0;for(let j=-w;j<=w;j++)s+=o[clamp(i+j,0,N-1)];lag[i]=s/(2*w+1)}}for(let i=0;i<N;i++)lo=Math.min(lo,lag[i]);for(let i=0;i<N;i++){lag[i]-=lo;hi=Math.max(hi,lag[i])}lagM=hi}
 const surge=(to,d)=>new Promise(ok=>{from.set(base);stagger(to!==null);if(d>.05)rompe(to!==null);flood={up:to!==null,to:to??FULL(),d:calm?.05:d,t:0,ok}});
-let cellT=0,colE=new Float32Array(1);
+let topeE=0,todasE=true;const PASO={d:0,f:null,up:false};let cellT=0,colE=new Float32Array(1),colV=new Float32Array(1),viva=new Uint8Array(1),vuelta=0,wetV=1;
+/* V es cuánto se retiró el agua desde la pasada anterior: con eso cada celda sabe en qué momento exacto quedó al aire. Sin ese dato, a pocas pasadas por segundo la orilla dejaba escalones */
 /* mojado, espuma y vida de lo escrito, celda por celda. Todo en variables locales y por filas: en el teléfono esto cuesta diez veces menos */
 /* con sol la arena se seca en unos segundos, a manchas; de noche o al amanecer tarda más */let seca_=1;const secaH=()=>seca_=LUZ.noche?.62:LUZ.h<8||LUZ.h>17?.8:1.12;
-function soak(dt,f,up,ya=0,yb=gh){const w=gw,h=gh,W=wetF,F=foamF,L=lifeF,B=bareF,C=capF,R=rate,K=foamK,O=wetB,kd=Math.exp(-dt*6.5),kb=1-Math.exp(-dt*5),kz=Math.exp(-dt*.9),cy=HU/h,df=Math.min(.45,dt*.5),fall=dt*2.2;if(colE.length!=w)colE=new Float32Array(w);const E=colE;for(let x=0;x<w;x++)E[x]=edge[Math.round(x/(w-1)*(N-1))];
- for(let y=ya,i=ya*w;y<yb;y++){const Y=(y+.5)*cy,yu=y?w:0,yd=y<h-1?w:0;for(let x=0;x<w;x++,i++){const D=E[x]-Y;let wt,fo,li=L[i],ba=B[i];
+function soak(dt,f,up,ya=0,yb=gh){const w=gw,h=gh,W=wetF,F=foamF,L=lifeF,B=bareF,C=capF,R=rate,K=foamK,O=wetB,kd=Math.exp(-dt*6.5),kb=1-Math.exp(-dt*5),kz=Math.exp(-dt*.9),cy=HU/h,df=Math.min(.45,dt*.5),fall=dt*2.2;const nace=!ya||colE.length!=w||viva.length!=h;if(colE.length!=w)colE=new Float32Array(w).fill(-1e4);if(colV.length!=w)colV=new Float32Array(w);const E=colE,V=colV,baja=f&&!up;if(nace){topeE=0;for(let x=0;x<w;x++){const e=edge[Math.round(x/(w-1)*(N-1))];V[x]=Math.max(.01,E[x]>-9e3?E[x]-e:0);topeE=Math.max(topeE,E[x]=e)}}const tope=topeE;
+ if(viva.length!=h){viva=new Uint8Array(h).fill(1)}/* una fila sin agua, humedad, espuma ni letras apareciendo se salta; cada tanto se revisan todas por si alguien escribió en ellas */if(nace)todasE=!!f||++vuelta%8==0;const todas=todasE;/* se enseña solo cuando la pasada está completa */if(yb>=h)wetV++;
+ for(let y=ya,i=ya*w;y<yb;y++){const Y=(y+.5)*cy,yu=y?w:0,yd=y<h-1?w:0;if(!todas&&Y>tope+cy&&!viva[y]&&!(y&&viva[y-1])&&!(y<h-1&&viva[y+1])){i+=w;continue}let vv=0;for(let x=0;x<w;x++,i++){const D=E[x]-Y;let wt,fo,li=L[i],ba=B[i];
   if(D>0){wt=1;fo=F[i];const m=D<90?1:.45;if(fo<m)fo=m;
    // la ola que llega borra lo escrito y lo tapa de arena; al retirarse, cada punto vuelve a asomar a su ritmo
    if(up){li*=kd;if(D>14)ba+=(1-ba)*kb}else if(!f){const p=li<.5?li:.5,q=li*kz;li=p>q?p:q}
    // bajo el agua tranquila la película de arena también se deshace: si se quedara guardada, la siguiente ola la enseñaría de golpe como un corte recto
-   if(!up&&ba&&(!f||D<34)){ba-=dt*(.42+.75*R[i])*(f?.55:1);if(ba<0)ba=0}}
-  else{const c=W[i],r=R[i];wt=c+((W[x?i-1:i]+W[x<w-1?i+1:i]+W[i-yu]+W[i+yd])*.25-c)*df;wt-=dt*(.085+.15*wt*wt)*r*seca_;if(wt<0)wt=0;fo=F[i];if(fo){const z=dt/K[i];fo/=1+z+z*z*.5;if(fo<.002)fo=0}
-   if(!up){const q=r*dt*.85,g=C[i]-li,m=g<q?g:q;li+=m>-fall?m:-fall;if(ba){ba-=dt*(.42+.75*r);if(ba<0)ba=0}}}
-  W[i]=wt;F[i]=fo;L[i]=li;B[i]=ba;const o=i*4;O[o]=wt*255;O[o+1]=fo*255;O[o+2]=li*255;O[o+3]=ba*255}}}
+   if(!up&&ba&&(!f||D<34)){let q=dt;if(f&&D+V[x]>34)q=dt*(34-D)/V[x];ba-=q*(.42+.75*R[i])*(f?.55:1);if(ba<0)ba=0}}
+  else{const c=W[i],r=R[i],q0=baja&&D+V[x]>0?-D/V[x]:1,dv_=dt*q0;wt=c+((W[x?i-1:i]+W[x<w-1?i+1:i]+W[i-yu]+W[i+yd])*.25-c)*df;wt-=dv_*(.085+.15*wt*wt)*r*seca_;if(wt<0)wt=0;fo=F[i];if(fo){const z=dv_/K[i];fo/=1+z+z*z*.5;if(fo<.002)fo=0}
+   if(!up){const q=r*dv_*.85,g=C[i]-li,m=g<q?g:q;li+=m>-fall?m:-fall;if(ba){ba-=(dv_+(dt-dv_)*.55)*(.42+.75*r);if(ba<0)ba=0}}}
+  if(!vv&&(wt||fo||ba||li!==C[i]))vv=1;W[i]=wt;F[i]=fo;L[i]=li;B[i]=ba;const o=i*4;O[o]=wt*255;O[o+1]=fo*255;O[o+2]=li*255;O[o+3]=ba*255}viva[y]=vv}}
 /* en un teléfono lento la humedad se reparte por franjas, una por cuadro: cada una sabe cuánto tiempo le toca */
 /* MODO LIGERO. Un teléfono caliente (o cargando) baja solo su velocidad diez veces y ninguna nitidez lo compensa: hay que pedirle menos trabajo.
    0 normal · 1 orilla cada 3 puntos, humedad por franjas, menos granos · 2 además 30 cuadros parejos, que se ven mejor que 45 a tirones y lo dejan enfriarse.
    Se decide por el ritmo real de cuadros; sale solo cuando el teléfono se recupera */
-const LIG={n:0,p:[],mal:0,bien:0,t:0,u:0,esp:40,pasa(ms){if(this.n<2)return true;if(ms-this.u<29)return false;this.u=ms;return true},
+const LIG={toque:0,reposo(){return phone&&!busy&&!flood&&!ptr&&ps.length<12&&!crumbs.length&&!(typeof B3!='undefined'&&B3?.on)&&seaT>9&&performance.now()-this.toque>2600},n:0,p:[],mal:0,bien:0,t:0,u:0,esp:40,pasa(ms){if(this.n<2&&!this.reposo())return true;if(ms-this.u<29)return false;this.u=ms;return true},
  pon(n){if(n==this.n)return;this.n=n;this.mal=this.bien=this.t=0;this.p=[];document.documentElement.classList.toggle('ligero',n>1);window.SONDA?.('LIGERO '+n)}};
-function alivia(raw){if(calm)return;const L=LIG;L.p.push(raw);L.t+=raw;if(L.t<1.4||L.p.length<8)return;const a=L.p.sort((x,y)=>x-y)[L.p.length*.6|0];L.p=[];L.t=0;
+function alivia(raw){if(calm||LIG.n<2&&LIG.reposo()){LIG.p=[];LIG.t=0;return}const L=LIG;L.p.push(raw);L.t+=raw;if(L.t<1.4||L.p.length<8)return;const a=L.p.sort((x,y)=>x-y)[L.p.length*.6|0];L.p=[];L.t=0;
  if(L.n<2){/* un ritmo clavado en 30 con el procesador libre es el ahorro de batería: ahí no hay nada que aliviar */if(a>.0235&&!(a<.0345&&cpuA<7)){L.bien=0;if(++L.mal>=(a>.045?1:2))return L.pon(a>.034?2:L.n+1)}else{L.mal=0;if(L.n&&a<.0185&&++L.bien*1.4>L.esp){L.esp=Math.min(300,L.esp*2);L.pon(0)}}}
  else/* a 30 parejos, lo que cuenta es cuánto le sobra al procesador */if(a<.036&&cpuA<5){if(++L.bien*1.4>L.esp){L.esp=Math.min(300,L.esp*2);L.pon(1)}}else L.bien=0}
 let cut=1,cutI=0,cutC=2,cutN=0;const cutT=[0,0,0,0];
 function water(t,dt){if(flood)flood.t+=dt;{const [L,A]=scene==6?[66+padT,34]:scene==1?[60,100]:scene==2?[66,70]:scene>3?[36,52]:[46,62],k=1-Math.exp(-dt/1.8);lo+=(L-lo)*k;am+=(A-am)*k;
   const s=(t/9.6)%1,p=(s-.56)/.44,b=flood?0:p>0?sm(0,.55,p):1-sm(0,.14,s);bore[0]=p>0?8+165*Math.pow(1-p,1.15):8*(1-sm(0,.14,s));bore[1]+=(b-bore[1])*(1-Math.exp(-dt/.18))}
  const f=flood;let mx=0,low=1e9;
- /* en modo ligero la orilla se calcula en un punto de cada 3 o 5 y entre ellos se une: sus curvas son mucho más anchas que eso (N-1 es múltiplo de los dos) */const pa=[1,3,5][LIG.n],kp=Math.exp(-dt*1.5);
+ /* en modo ligero la orilla se calcula en un punto de cada 3 o 5 y entre ellos se une: sus curvas son mucho más anchas que eso (N-1 es múltiplo de los dos) */const pa=[3,3,5][LIG.n],kp=Math.exp(-dt*1.5);
  for(let i=0;i<N;i+=pa){const X=i/(N-1)*WU,L=calm?0:lag[i],r=rest(t,i),was0=base[i];
   if(f){const k=clamp((f.t-L)/f.d);base[i]=f.up?from[i]+(f.to-from[i])*up_(k):(from[i]+vel[i]*.22*(1-Math.exp(-f.t/.22)))*(1-dn_(k))+r*dn_(k);if(f.up)vel[i]=(base[i]-was0)/Math.max(dt,.001);low=Math.min(low,edge[i])}else base[i]=r;
   const was=edge[i];edge[i]=base[i]+9*Math.sin(X*.0105+t*.23)+4*Math.sin(X*.031-t*.34)+26*(vn(X*.0085,t*.10)-.5)+7*(vn(X*.05,t*.22)-.5)+push[i];const v=(edge[i]-was)/Math.max(dt,.001),q=clamp((v-3)/45);energy[i]+=(q-energy[i])*(1-Math.exp(-dt/(q>energy[i]?.14:1.5)));EV[i*2]=edge[i];EV[i*2+1]=energy[i];if(edge[i]>mx)mx=edge[i]}
@@ -284,15 +301,15 @@ function water(t,dt){if(flood)flood.t+=dt;{const [L,A]=scene==6?[66+padT,34]:sce
  for(let i=0;i<N;i++)push[i]*=kp;
  if(f&&(f.up?low>HU+16||f.t>=f.d+lagM:f.t>=f.d+lagM)){if(!f.up)flood=null;const ok=f.ok;f.ok=null;ok&&ok()}
  // la humedad y la huella cambian despacio: se calculan a la mitad del ritmo (a ritmo completo con la ola encima) y el borde del agua, siempre
- cellT+=dt;for(let i=0;i<cut;i++)cutT[i]+=dt;if(cellT<(cut>1?0:f?.0125:.024)&&dt)return mx;const d=Math.min(.1,cellT),n=dt?cut:1,i_=n>1?cutI++%n:0;cellT=0;if(alive)erode(d);const t1=performance.now();soak(n>1?Math.min(.1,cutT[i_]):d,f,!!(f&&f.up),Math.floor(gh*i_/n),Math.floor(gh*(i_+1)/n));if(n==1)cutT.fill(0);else cutT[i_]=0;
- cutC+=((performance.now()-t1)*n-cutC)*.06;if(++cutN>40&&i_==n-1){cutN=0;const q=LIG.n>1?4:LIG.n&&cutC<10?2:cutC<4.5?1:cutC<10?2:cutC<18?3:4;if(q!=cut&&(q>cut||cutC<(cut-1)*4.5-1)){cut=q;cutI=0;cutT.fill(0)}}
+ cellT+=dt;for(let i=0;i<cut;i++)cutT[i]+=dt;if(cellT<(cut>1?0:f?.0125:.024)&&dt)return mx;const d=Math.min(.1,cellT),n=dt?cut:1,i_=n>1?cutI++%n:0;cellT=0;if(alive)erode(d);const t1=performance.now();if(n==1||!i_){PASO.d=n>1?Math.min(.2,cutT[0]):d;PASO.f=f;PASO.up=!!(f&&f.up);cutT.fill(0)}soak(PASO.d,PASO.f,PASO.up,Math.floor(gh*i_/n),Math.floor(gh*(i_+1)/n));
+ cutC+=((performance.now()-t1)*n-cutC)*.06;if(++cutN>16&&i_==n-1){cutN=0;const q=LIG.n>1?4:LIG.n&&cutC<10?2:cutC<2.4?1:cutC<5?2:cutC<10?3:4;if(q!=cut&&(q>cut||cutC<(cut-1)*2.2-.6)){cut=q;cutI=0;cutT.fill(0)}}
  return mx}
 
 /* ---------- arena viva: una rejilla de alturas ----------
    Lo que pisa la arena la hunde; lo que saca se amontona delante y a los lados, y todo montón más empinado
    que el ángulo de reposo se derrumba. Los surcos, bordes y montones salen de esas tres reglas. */
 let sw=1,sh=1,sx0=0,H=new Float32Array(1),DG=H,MT=H,RP0=H,OB=new Uint8Array(1),alive=false,mark=[1e9,-1],slide=null,drag=null;
-function sizeSand(){sw=Math.round(Math.min(WU,440));sh=Math.ceil(HU);sx0=(WU-sw)/2;const n=sw*sh;H=new Float32Array(n);DG=new Float32Array(n);MT=new Float32Array(n*2);OB=new Uint8Array(n);DR=new Uint8Array(sh);LV=new Uint8Array(sh);RP0=Float32Array.from({length:n},()=>.46+Math.random()*.30);alive=false;slide=drag=over=null;dirtyM=true}
+function sizeSand(){sw=Math.round(Math.min(WU,440));sh=Math.ceil(HU);sx0=(WU-sw)/2;const n=sw*sh;H=new Float32Array(n);DG=new Float32Array(n);MT=new Float32Array(n*2);OB=new Uint8Array(n);DR=new Uint8Array(sh);LV=new Uint8Array(sh);RP0=new Float32Array(n);for(let i=0,z=7;i<n;i++){z=z*16807%2147483647;RP0[i]=.46+z/2147483647*.30}alive=false;slide=drag=over=null;dirtyM=true}
 function sandClear(){wipe=null;slide=drag=over=null;if(alive){H.fill(0);DG.fill(0);MT.fill(0);DR.fill(0);LV.fill(0);alive=false}dirtyM=true}
 let over=null;
 /* lo que se ve sobre el sello enterrado: arena que lo cubre, sin tocar la altura real de abajo */
@@ -316,7 +333,7 @@ function penStep(dt){const o=pen;if(!o)return;const L=LINES[o.id];if(o.t<0){let 
  if(o.t>L.length+.5)pen=null}
 /* lo escrito y el sobre: el sello lo borra al pasar (lo decide el sombreador, con la arena que removió); aquí solo se apaga lo que el sobre ya tapó */
 let wipe=null;function wipeStep(){const o=wipe;if(!o)return;const T=seaT-o.t,eb=envB?envB()+(HU-780)/2:-1e3;let q=0;
- for(const c of o.c){if(c[3])continue;if(c[2]<eb-2+7*vn(c[1]*.09,3)){c[3]=1;capF[c[0]]=0;lifeF[c[0]]*=.35}else q++}
+ for(const c of o.c){if(c[3])continue;if(c[2]<eb-2+7*vq(c[1]*.09,3)){c[3]=1;capF[c[0]]=0;lifeF[c[0]]*=.35}else q++}
  if(!q||T>12){for(const c of o.c)capF[c[0]]=0;wipe=null}}
 function wipeFrom(id){penDrop(true);if(!ground.ok||calm)return fadeL(id);const c=[];cellsOf(id,i=>c.push([i,(i%gw+.5)*WU/gw,((i/gw|0)+.5)*HU/gh,0]));wipe={t:seaT,c}}
 /* un grano que cae deja su propia marca */
@@ -332,24 +349,24 @@ function relax(x0,y0,x1,y1,n){x0=Math.max(1,x0|0);y0=Math.max(1,y0|0);x1=Math.mi
 let half=null;const CW=150,cvM=document.createElement('canvas');
 function halfMask(){if(half)return half;const im=$('#sealB img'),c=document.createElement('canvas');c.width=122;c.height=116;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,122,116);const d=g.getImageData(0,0,122,116).data,a=new Uint8Array(122*116);for(let i=0;i<a.length;i++)a[i]=d[i*4+3]>110?1:0;return half={im,a}}
 function plow(x,y,rot,pen,vx,vy,hit){const {a}=halfMask(),c=Math.cos(rot),s=Math.sin(rot),gx=x-27*s,gy=y+27*c,X0=Math.round(x-CW/2),Y0=Math.round(y-CW/2),W=CW,In=plow.i||(plow.i=new Uint8Array(W*W)),A=plow.a||(plow.a=new Float32Array(W*W)),Z=plow.z||(plow.z=new Float32Array(W*W));In.fill(0);
- let low=0;for(let v=0;v<W;v++)for(let u=0;u<W;u++){const px=X0+u-x,py=Y0+v-y,lx=Math.round(px*c+py*s+61),ly=Math.round(-px*s+py*c+58);if(lx<0||ly<0||lx>121||ly>115||!a[ly*122+lx])continue;const k=v*W+u;In[k]=1;const X=X0+u,Y=Y0+v;if(X<0||Y<0||X>=sw||Y>=sh)continue;OB[Y*sw+X]=1;
+ /* solo se trabaja en el rectángulo que de verdad ocupa el medio sello, no en todo su cuadro */let u0=W,u1=0,v0=W,v1=0;for(let v=0;v<W;v++)for(let u=0;u<W;u++){const px=X0+u-x,py=Y0+v-y,lx=Math.round(px*c+py*s+61),ly=Math.round(-px*s+py*c+58);if(lx<0||ly<0||lx>121||ly>115||!a[ly*122+lx])continue;const k=v*W+u;In[k]=1;if(u<u0)u0=u;if(u>u1)u1=u;if(v<v0)v0=v;if(v>v1)v1=v;const X=X0+u,Y=Y0+v;if(X<0||Y<0||X>=sw||Y>=sh)continue;OB[Y*sw+X]=1;
   const r=clamp((Y-gy)/36,-1,1),q=(X-gx)/40;Z[k]=hit?-pen*(.62+.38*r)+pen*.30*q*q:-pen*(.34+.66*r)+pen*.42*q*q}
  // lo desplazado sale por delante y por los lados, hasta el primer punto libre
- for(let v=0;v<W;v++)for(let u=0;u<W;u++){const k=v*W+u;if(!In[k])continue;const X=X0+u,Y=Y0+v;if(X<0||Y<0||X>=sw||Y>=sh)continue;const i=Y*sw+X,zb=Z[k]+.5*(vn(X*.16,Y*.11)-.5)*Math.min(1,pen);if(H[i]<=zb)continue;const ex=H[i]-zb;H[i]=zb;DG[i]=Math.min(1,DG[i]+.5);
+ for(let v=v0;v<=v1;v++)for(let u=u0;u<=u1;u++){const k=v*W+u;if(!In[k])continue;const X=X0+u,Y=Y0+v;if(X<0||Y<0||X>=sw||Y>=sh)continue;const i=Y*sw+X,zb=Z[k]+.5*(vq(X*.16,Y*.11)-.5)*Math.min(1,pen);if(H[i]<=zb)continue;const ex=H[i]-zb;H[i]=zb;DG[i]=Math.min(1,DG[i]+.5);
   let dx=(X-gx)/34,dy=(Y-gy)/30;const L=Math.hypot(dx,dy)+.01;dx=dx/L*(hit?1:.62)+vx;dy=dy/L*(hit?.8:.35)+vy;const M=Math.hypot(dx,dy)+.01;dx/=M;dy/=M;let fx=X,fy=Y;for(let n=0;n<70;n++){fx+=dx*1.4;fy+=dy*1.4;const iu=Math.round(fx)-X0,iv=Math.round(fy)-Y0;if(iu<0||iv<0||iu>=W||iv>=W||!In[iv*W+iu])break}
-  const w=hit?.35+1.5*vn(fx*.09,fy*.09):1,r=Math.random()*(hit?11*w:4.2);fx=Math.round(fx+dx*r+(Math.random()-.5)*(hit?9:4));fy=Math.round(fy+dy*r+(Math.random()-.5)*(hit?6:2.4));if(fx<1||fy<1||fx>=sw-1||fy>=sh-1)continue;const j=fy*sw+fx;if(!OB[j]){H[j]+=ex*(hit?.40*w:.44);DG[j]=Math.min(1,DG[j]+.35)}}
- relax(X0-6,Y0-6,X0+W+6,Y0+W+10,slide?.ms>8?hit?4:2:hit?9:4);
- return{In,A,Z,X0,Y0,W}}
+  const w=hit?.35+1.5*vq(fx*.09,fy*.09):1,r=Math.random()*(hit?11*w:4.2);fx=Math.round(fx+dx*r+(Math.random()-.5)*(hit?9:4));fy=Math.round(fy+dy*r+(Math.random()-.5)*(hit?6:2.4));if(fx<1||fy<1||fx>=sw-1||fy>=sh-1)continue;const j=fy*sw+fx;if(!OB[j]){H[j]+=ex*(hit?.40*w:.44);DG[j]=Math.min(1,DG[j]+.35)}}
+ relax(X0+u0-20,Y0+v0-16,X0+u1+20,Y0+v1+24,slide?.ms>5?hit?4:2:hit?9:3);
+ return{In,A,Z,X0,Y0,W,u0:Math.max(1,u0-1),u1:Math.min(W-2,u1+1),v0:Math.max(1,v0-1),v1:Math.min(W-2,v1+1)}}
 /* la arena que se derrama sobre el borde del sello lo tapa: se calcula desde el montón vecino, bajando con su pendiente */
-function bury2(o,thick){const {In,A,Z,X0,Y0,W}=o,m=.60;for(let v=0;v<W;v++)for(let u=0;u<W;u++){const X=X0+u,Y=Y0+v,k=v*W+u;A[k]=In[k]?-99:X<0||Y<0||X>=sw||Y>=sh?-99:H[Y*sw+X]}
- for(let v=1;v<W-1;v++)for(let u=1;u<W-1;u++){const k=v*W+u;if(In[k])A[k]=Math.max(A[k],A[k-1]-m,A[k-W]-m,A[k-W-1]-m*1.4,A[k-W+1]-m*1.4)}for(let v=W-2;v>0;v--)for(let u=W-2;u>0;u--){const k=v*W+u;if(In[k])A[k]=Math.max(A[k],A[k+1]-m,A[k+W]-m,A[k+W+1]-m*1.4,A[k+W-1]-m*1.4)}
- over=o;touch(Y0-8,Y0+W+12);if(cvM.width!=W)cvM.width=cvM.height=W;const g=cvM.getContext('2d'),im=plow.im||(plow.im=g.createImageData(W,W));
- for(let v=0;v<W;v++)for(let u=0;u<W;u++){const k=v*W+u,X=X0+u,Y=Y0+v;let c=0;if(In[k]){const top=Z[k]+thick;c=sm(-.35,.45,A[k]-top+(h2(X,Y)-.5)*1.5);if(X>=0&&Y>=0&&X<sw&&Y<sh){const i=Y*sw+X;OB[i]=0}}im.data[k*4+3]=c*255}g.putImageData(im,0,0)}
+function bury2(o,thick){const {In,A,Z,X0,Y0,W,u0,u1,v0,v1}=o,m=.60;A.fill(-99);for(let v=v0-1;v<=v1+1;v++)for(let u=u0-1;u<=u1+1;u++){const X=X0+u,Y=Y0+v,k=v*W+u;A[k]=In[k]?-99:X<0||Y<0||X>=sw||Y>=sh?-99:H[Y*sw+X]}
+ for(let v=v0;v<=v1;v++)for(let u=u0;u<=u1;u++){const k=v*W+u;if(In[k])A[k]=Math.max(A[k],A[k-1]-m,A[k-W]-m,A[k-W-1]-m*1.4,A[k-W+1]-m*1.4)}for(let v=v1;v>=v0;v--)for(let u=u1;u>=u0;u--){const k=v*W+u;if(In[k])A[k]=Math.max(A[k],A[k+1]-m,A[k+W]-m,A[k+W+1]-m*1.4,A[k+W-1]-m*1.4)}
+ over=o;touch(Y0+v0-18,Y0+v1+26);if(cvM.width!=W)cvM.width=cvM.height=W;const g=cvM.getContext('2d'),im=plow.im||(plow.im=g.createImageData(W,W));im.data.fill(0);
+ for(let v=v0;v<=v1;v++)for(let u=u0;u<=u1;u++){const k=v*W+u,X=X0+u,Y=Y0+v;let c=0;if(In[k]){const top=Z[k]+thick;c=sm(-.35,.45,A[k]-top+(VT[(X*7+Y*263)&65535]-.5)*1.5);if(X>=0&&Y>=0&&X<sw&&Y<sh){const i=Y*sw+X;OB[i]=0}}im.data[k*4+3]=c*255}g.putImageData(im,0,0)}
 /* recorrido: cede un poco, se frena, y al fin vence el roce y resbala playa abajo, con tirones según lo que encuentra */
-function slideSeal(t0,x,y){const S=[0],out=(HU-780)/2+780-y+90,h=1/120;let v=0,p=0,t=0;for(let n=0;n<900&&p<out;n++){t+=h;let a=0;if(t>.20&&t<.32)a=235;else if(t<=.74)a=v>0?-125:0;else a=205*(.45+1.05*vn(p*.05+1.7,6))*sm(.74,1.15,t)-v*.62;v=Math.max(0,v+a*h);p+=v*h;S.push(p)}
+function slideSeal(t0,x,y){const S=[0],out=(HU-780)/2+780-y+90,h=1/120;let v=0,p=0,t=0;for(let n=0;n<900&&p<out;n++){t+=h;let a=0;if(t>.20&&t<.32)a=235;else if(t<=.74)a=v>0?-125:0;else a=205*(.45+1.05*vq(p*.05+1.7,6))*sm(.74,1.15,t)-v*.62;v=Math.max(0,v+a*h);p+=v*h;S.push(p)}
  slide={t0,x:x+(WU-390)/2,y:y+(HU-780)/2,S,h,p:-1,rot0:59*Math.PI/180,go:0};alive=true;const C=$('#sealC'),q=U*Math.min(2,devicePixelRatio||1);C.width=C.height=Math.round(CW*q);C.style.width=C.style.height=CW*U+'px'}
 function sandStep(dt){penStep(dt);wipeStep();const now=performance.now();if(slide){const o=slide,t=(now-o.t0)/1000,n=t/o.h,i=Math.min(o.S.length-1,Math.floor(n)),p=o.S[i]+((o.S[i+1]??o.S[i])-o.S[i])*(n-i);
-  const at=p=>({x:o.x+13*(vn(p*.011,9)-vn(0,9)),y:o.y+p,r:o.rot0+(15*(vn(p*.016,5)-vn(0,5))+4*(vn(p*.06,2)-vn(0,2)))*Math.PI/180}),hit=t<.12,pen=hit?5.6*sm(-.01,.10,t):Math.max(2.7+2.4*vn(p*.045,2),5.6-t*2.2);
+  const at=p=>({x:o.x+13*(vq(p*.011,9)-vq(0,9)),y:o.y+p,r:o.rot0+(15*(vq(p*.016,5)-vq(0,5))+4*(vq(p*.06,2)-vq(0,2)))*Math.PI/180}),hit=t<.12,pen=hit?5.6*sm(-.01,.10,t):Math.max(2.7+2.4*vq(p*.045,2),5.6-t*2.2);
   // si el teléfono va justo, el surco se traza en menos pasos: así un cuadro lento no hace más lento al siguiente
   const from=Math.max(0,o.p),k=clamp(Math.ceil((p-from)/3),1,clamp(Math.floor(8/(o.ms||1.6)),1,5)),tk=performance.now();let q,r;if(hit||p-from>.02||!o.last){for(let j=1;j<=k;j++){if(j>1)OB.fill(0);const z=from+(p-from)*j/k;q=at(z);r=plow(q.x-sx0,q.y,q.r,pen,(q.x-at(z-1).x)*.8,1,hit);}o.ms=(o.ms||1.6)*.5+(performance.now()-tk)/k*.5;o.last=[q,r];o.p=p;bury2(r,4.6);paint(q,r);
    if(p>from+.4)burst(Math.random()<.35+(p-from)*.12?1:0,()=>{const k=rnd(-1,1);return{x:(q.x-20+k*30)*U,y:(q.y+14+38*(1-k*k*.6))*U,z:rnd(1,4)*U,vx:k*rnd(6,30)*U,vy:rnd(10,40)*U,vz:rnd(10,60)*U,f:2.6,l:rnd(.5,1.1),q:1.8,s:rnd(.7,1.6)*U,a:0,w:0,c:SANDC[Math.random()*5|0]}})}
@@ -359,16 +376,16 @@ function paint(q,r){const C=$('#sealC'),g=C.getContext('2d'),s=C.width/CW,ox=(WU
  g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='destination-out';g.imageSmoothingQuality='high';g.drawImage(cvM,0,0,C.width,C.height);g.globalCompositeOperation='source-over';C.style.transform=`translate(${(L-ox-21-.5)*U}px,${(T-oy-250-.5)*U}px)`;if(C.style.visibility!='visible'){C.style.visibility='visible';$('#sealB').style.visibility='hidden'}}
 /* el sobre es papel: casi no pesa. Rebaja las crestas, rellena a medias los surcos y suelta lo que lleva en montoncitos sueltos */
 const EW=344;
-function dragEnv(t0,D,f){const y0=507+(HU-780)/2;drag={t0,D,f,y0,r:Math.floor(y0),s:Math.floor(y0),c:new Float32Array(EW),d:Float32Array.from({length:EW},(_,j)=>.75+1.5*Math.pow(vn(j*.055,7),2)+1.1*Math.pow(vn(j*.19,3),2)+.34*Math.pow(vn(j*.47,11),2))};alive=true}
-function scrape(o,r1){const x0=Math.round(195-EW/2+(WU-390)/2-sx0),C=o.c,tk=performance.now();for(let r=o.r+1;r<=r1;r++){if(r>=0&&r<sh){
-  // si un cuadro se atrasa, las filas pendientes repiten el surco de la anterior en vez de atrasar más al siguiente
-  if(r>1&&r1-r>1&&performance.now()-tk>20){const a=Math.max(0,x0),b=Math.min(sw,x0+EW),k=r*sw;const d=(Math.random()*7|0)-3,p=k-sw*(1+(Math.random()*Math.min(5,r-1)|0)),q=b-a-Math.abs(d);for(const F of [H,DG])F.copyWithin(k+a+Math.max(0,d),p+a+Math.max(0,-d),p+a+Math.max(0,-d)+q);continue}const f=sm(0,34,r-o.s)*(.35+.95*vn(r*.021,3));for(let j=0;j<EW;j++){const i=r*sw+x0+j;if(i<0||x0+j<0||x0+j>=sw)continue;const e=Math.min(1,Math.min(j,EW-1-j)/9),t=-o.d[Math.min(EW-1,j+(9*vn(r*.016,1)|0))]*f*e*(.8+.4*vn(j*.05,r*.03));let h=H[i]*(1-.42*e);H[i]=h;
-    if(h>t){C[j]+=(h-t)*.7;H[i]=t;DG[i]=DG[i]*.55+.10*f*e}else{const g=Math.min(C[j]*.5,(t-h)*.7);H[i]+=g;C[j]-=g;DG[i]*=.5}
-    if(C[j]>1.3&&vn((j*.8+r*.6)*.15,(r*.8-j*.6)*.15)*.58+vn((j*.6-r*.8)*.37,(r*.6+j*.8)*.37)*.42>.69){const g=(C[j]-.9)*.17;H[i]+=g;C[j]-=g;DG[i]=Math.min(1,DG[i]+g)}}
-   for(const [j,d] of [[0,-1],[EW-1,1]]){const X=x0+j+d*(1+Math.random()*3|0),q=(C[j]+C[j-d]+C[j-2*d])*.30;C[j]*=.7;C[j-d]*=.7;C[j-2*d]*=.7;if(X>1&&X<sw-2){H[r*sw+X]+=q+f*(.35+1.5*Math.pow(vn(r*.045,d*4),2))*Math.random();DG[r*sw+X]=Math.min(1,DG[r*sw+X]+.25*f);for(let b=1;b<9;b++){const B=x0+j+d*b;if(B<1||B>sw-2)break;const z=f*(1.1+1.7*vn(r*.04,d*4+9))*Math.sin(Math.PI*Math.min(1,(b+.6)/9.6))*(.8+.4*Math.random()),i=r*sw+B;if(H[i]<z)H[i]+=(z-H[i])*.75;DG[i]=Math.min(1,DG[i]+.12*f)}}}}
-  let p=C[0];for(let j=1;j<EW-1;j++){const n=C[j]+.22*(p+C[j+1]-2*C[j]);p=C[j];C[j]=Math.min(n,3.2)}}
- const a=o.r;o.r=r1;touch(a-3,r1+29);/* la arena que empuja no hace un cordón parejo: se adelanta en lenguas, en otros tramos no queda nada, y va cambiando mientras avanza */
-  for(let j=0;j<EW;j++){const X=x0+j;if(X<0||X>=sw)continue;const la=11+13*Math.pow(vn(j*.030+3,r1*.012),1.6)+3*vn(j*.21,r1*.05),am=C[j]*Math.pow(clamp(vn(j*.045+9,r1*.018)*1.7-.35),1.3)*sm(0,14,Math.min(j,EW-1-j));if(am<.05)continue;for(let k=1;k<la&&k<27;k++){const r=r1+k;if(r<0||r>=sh)break;const u=k/la,i=r*sw+X,h=am*.62*Math.sin(Math.PI*Math.pow(1-u,1.35)*.62+.05)*(.72+.56*h2(j,k));MT[i*2]+=h;MT[i*2+1]=Math.min(1,MT[i*2+1]+h*.5)}}}
+function dragEnv(t0,D,f){const y0=507+(HU-780)/2;drag={t0,D,f,y0,r:Math.floor(y0),s:Math.floor(y0),c:new Float32Array(EW),d:Float32Array.from({length:EW},(_,j)=>.75+1.5*Math.pow(vq(j*.055,7),2)+1.1*Math.pow(vq(j*.19,3),2)+.34*Math.pow(vq(j*.47,11),2))};alive=true}
+/* el mismo ruido suave de siempre, leído de una tabla: con cientos de miles de lecturas por segundo es lo que separa un arrastre fluido de uno a tirones */
+let VT=null;const vq=(x,y)=>{if(!VT){VT=new Float32Array(65536);for(let i=0;i<65536;i++)VT[i]=h2(i&255,i>>8)}const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g),a=(j&255)<<8,b=(j+1&255)<<8,c=i&255,d=i+1&255,p=VT[a|c],q=VT[b|c];return(p+(VT[a|d]-p)*u)*(1-v)+(q+(VT[b|d]-q)*u)*v};
+/* por donde pasa, el sobre apenas alisa: baja las crestas, medio borra lo que había y deja alguna raya corta donde rozó una esquina. Los lados se pierden de a poco, sin canto */
+function scrape(o,r1){const x0=Math.round(195-EW/2+(WU-390)/2-sx0),C=o.c;for(let r=o.r+1;r<=r1;r++){if(r>=0&&r<sh){
+  const f=sm(0,70,r-o.s),k=r*sw,wl=26*vq(r*.019,3),wr=26*vq(r*.017,41);for(let j=0;j<EW;j++){const X=x0+j;if(X<0||X>=sw)continue;const a=Math.min((j-wl)/38,(EW-1-j-wr)/38);if(a<=0)continue;const e=(a<1?a*a*(3-2*a):1)*f,i=k+X,q=vq(j*.031+r*.007,r*.017+5),s=vq(j*.27+r*.02,r*.026+19),t=-.10-.42*q-(s>.70?(s-.70)*2.2*q:0),h=H[i],z=(t-h)*(h>t?.80:.50)*e;H[i]=h+z;if(z<0)C[j]-=z*.35;DG[i]*=1-.7*e;
+   if(C[j]>.6&&vq(j*.11+r*.05,r*.13)>.74){const g=C[j]*.06;H[i]+=g;C[j]-=g}}}
+  let p=C[0];for(let j=1;j<EW-1;j++){const n=C[j]+.22*(p+C[j+1]-2*C[j]);p=C[j];C[j]=Math.min(n,2)}}
+ const a=o.r;o.r=r1;touch(a-3,r1+20);/* delante va un poco de arena suelta: se adelanta en lenguas y en otros tramos no hay nada */
+  for(let j=4;j<EW-4;j++){const X=x0+j;if(X<0||X>=sw)continue;const la=6+11*vq(j*.030+3,r1*.012),am=C[j]*clamp(vq(j*.045+9,r1*.018)*1.8-.55)*sm(4,44,Math.min(j,EW-1-j));if(am<.05)continue;for(let q=1;q<la;q++){const r=r1+q;if(r<0||r>=sh)break;const u=1-q/la,i=r*sw+X,h=am*.6*u*(1.5-u*.7)*(.72+.56*VT[(q*37+j*101)&65535]);MT[i*2]+=h;MT[i*2+1]=Math.min(1,MT[i*2+1]+h*.4)}}}
 
 /* arena que cubre la foto */
 const cm=document.createElement('canvas'),cx=cm.getContext('2d',{willReadFrequently:true});let CB=[0,0,1,1],cover=0,cells=[];
@@ -382,15 +399,15 @@ const swept=()=>cells.filter(c=>c.on).length/cells.length;
 /* al terminar, la arena que quedó encima se afloja y se escurre desde donde está: nada vuelve a taparse */
 let gust=null,FO=0,GO=0,veil=1;
 /* el mapa del soplo (por dónde se afloja cada grano) se va calculando de a poco mientras frotan */
-let AIR=null;function airStep(all){const s=.6,w=Math.round(CB[2]*s),h=Math.round(CB[3]*s);if(!AIR||AIR.w!=w||AIR.h!=h)AIR={w,h,s,y:0,seed:Math.random()*90,in_:new Uint8Array(w*h),ft:new Int16Array(w).fill(-1),er:new Float32Array(w*h),sp:new Float32Array(w*h)};
- const o=AIR,{in_,ft,er,sp,seed}=o,a=-2*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a);for(const t0=performance.now();o.y<h&&(all||performance.now()-t0<1.6);o.y++){const y=o.y;for(let x=0;x<w;x++){const X=x/s-CB[2]/2,Y=y/s-CB[3]/2,i=y*w+x;if(Math.abs(X*ca+Y*sa)<177&&Math.abs(-X*sa+Y*ca)<258){in_[i]=1;ft[x]=y}er[i]=.35+1.5*vn(x*.085+seed,y*.017)+.5*vn(x*.3,y*.05);sp[i]=.55+.9*vn(x*.13+3,y*.03+seed)}}return o}
-function blow(dt){const o=gust,tk=performance.now();o.acc=(o.acc||0)+dt;if(o.ms>9&&(o.odd=!o.odd))return;dt=Math.min(.1,o.acc);o.acc=0;if(!o.g){const s=.6,w=Math.round(CB[2]*s),h=Math.round(CB[3]*s),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(cm,0,0,w,h);const d=x.getImageData(0,0,w,h).data;
+let AIR=null;function airStep(all){const s=.42,w=Math.round(CB[2]*s),h=Math.round(CB[3]*s);if(!AIR||AIR.w!=w||AIR.h!=h)AIR={w,h,s,y:0,seed:Math.random()*90,in_:new Uint8Array(w*h),ft:new Int16Array(w).fill(-1),er:new Float32Array(w*h),sp:new Float32Array(w*h)};
+ const o=AIR,{in_,ft,er,sp,seed}=o,a=-2*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a);for(const t0=performance.now();o.y<h&&(all||performance.now()-t0<1.6);o.y++){const y=o.y;for(let x=0;x<w;x++){const X=x/s-CB[2]/2,Y=y/s-CB[3]/2,i=y*w+x;if(Math.abs(X*ca+Y*sa)<177&&Math.abs(-X*sa+Y*ca)<258){in_[i]=1;ft[x]=y}er[i]=.35+1.5*vn(x*.121+seed,y*.024)+.5*vn(x*.43,y*.071);sp[i]=.55+.9*vn(x*.186+3,y*.043+seed)}}return o}
+function blow(dt){const o=gust,tk=performance.now();o.acc=(o.acc||0)+dt;dt=Math.min(.1,o.acc);o.acc=0;if(!o.g){const s=.42,w=Math.round(CB[2]*s),h=Math.round(CB[3]*s),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(cm,0,0,w,h);const d=x.getImageData(0,0,w,h).data;
   const {in_,ft,er,sp}=airStep(true);
   Object.assign(o,{in_,ft,s,w,h,er,sp,g:Float32Array.from({length:w*h},(_,i)=>d[i*4]/255),n:new Float32Array(w*h),b:new Uint8Array(w*h)})}
- o.t+=dt;GO=sm(.1,1.5,o.t);FO+=dt*80*sm(.1,1.2,o.t);const {w,h,g,n,s,in_,ft,er,sp}=o,T=o.t,ero=.12+.95*Math.min(T,2.4)+.22*Math.max(0,T-2.4);let top=0;
- for(let x=0;x<w;x++){const foot=ft[x],V=Math.min(230,34*T+120*T*T)*(.75+.5*vn(x*.045+o.seed,T*.8))*s*dt;let out=0;
-  for(let y=h-1;y>=0;y--){const i=y*w+x;if(!in_[i]){const z=g[i]*Math.exp(-dt*er[i]*ero*sm(.2,1.6,T));n[i]=z;if(z>top)top=z;o.b[i]=z*255;continue}const sy=y-V*sp[i],a=Math.floor(sy),f=sy-a,own=g[i]*(1-3*dt),p=a<0||!in_[a*w+x]?own:g[a*w+x],q=a+1<0||!in_[(a+1)*w+x]?own:g[(a+1)*w+x],z=(p+(q-p)*f)*Math.exp(-dt*er[i]*ero);if(y==foot)out=z*V;n[i]=z;if(z>top)top=z;o.b[i]=z*255}
-  if(out>.02&&x>w*.09&&x<w*.91){const X=CB[0]+x/s,Y=CB[1]+foot/s;heap(X,Y,out*.6);if(Math.random()<out*.3)burst(1,fallen(X,Y-3,rnd(18,70),rnd(2,8)))}}
+ o.t+=dt;GO=sm(.1,1.5,o.t);FO+=dt*80*sm(.1,1.2,o.t);const {w,h,g,n,s,in_,ft,er,sp}=o,T=o.t,ero=.12+.95*Math.min(T,2.4)+.22*Math.max(0,T-2.4),kb=dt*ero,ka=kb*sm(.2,1.6,T);let top=0;
+ for(let x=0;x<w;x++){const foot=ft[x],V=Math.min(230,34*T+120*T*T)*(.75+.5*vq(x*.064+o.seed,T*.8))*s*dt;let out=0;
+  for(let y=h-1;y>=0;y--){const i=y*w+x;if(!in_[i]){const z=g[i]/(1+er[i]*ka*(1+er[i]*ka*.5));n[i]=z;if(z>top)top=z;o.b[i]=z*255;continue}const sy=y-V*sp[i],a=Math.floor(sy),f=sy-a,own=g[i]*(1-3*dt),p=a<0||!in_[a*w+x]?own:g[a*w+x],q=a+1<0||!in_[(a+1)*w+x]?own:g[(a+1)*w+x],z=(p+(q-p)*f)/(1+er[i]*kb*(1+er[i]*kb*.5));if(y==foot)out=z*V;n[i]=z;if(z>top)top=z;o.b[i]=z*255}
+  if(out>.02&&x>w*.09&&x<w*.91){const X=CB[0]+x/s,Y=CB[1]+foot/s;heap(X,Y,out*1.2);if(Math.random()<out*.6)burst(1,fallen(X,Y-3,rnd(18,70),rnd(2,8)))}}
  o.ms=performance.now()-tk;o.g=n;o.n=g;for(let k=0,m=0;k<40&&m<9;k++){const i=Math.random()*w*h|0,x=i%w,y=i/w|0;if(in_[i]&&n[i]>.3&&n[i]<.72){m++;burst(1,slip(CB[0]+x/s,CB[1]+y/s,rnd(20,80)+FO*.3,(ft[x]-y)/s))}}
  if(T<1.9&&Math.random()<dt*11)suena('granos',{v:.13,r:rnd(.9,1.2),s:rnd(0,.8),d:.6});
  if(T>2.9&&!o.seen){o.seen=1;reveal()}
@@ -404,7 +421,7 @@ let lastRubT=-9;
 function trickle(){if(!cover||gust||seaT-lastRubT>1.5)return;for(let k=0;k<7;k++){const i=Math.random()*cells.length|0,c=cells[i],u=cells[i-12];if(!c.on||!u||u.on)continue;const x=u.x+rnd(-11,11),y=u.y+rnd(4,14);burst(2,slip(x,y,rnd(5,30),CB[1]+CB[3]-32-y));if(Math.random()<.35)dab(x,y,rnd(7,13),true);break}}
 /* montoncito que crece donde cae la arena y se derrama con su pendiente */
 function heap(x,y,q){x=Math.round(x-sx0+rnd(-1.5,1.5));y=Math.round(y-5+26*Math.pow(Math.random(),1.5));if(x<3||y<3||x>sw-4||y>sh-4)return;const i=y*sw+x;if(H[i]>1.1+1.3*vn(x*.045,7))return;H[i]+=q*1.5;H[i-1]+=q*.6;H[i+1]+=q*.6;H[i+sw]+=q*.6;DG[i]=Math.min(1,DG[i]+q*.8);alive=true;heapD=true}
-let heapD=false;const heapStep=()=>{if(!heapD)return;heapD=false;const y=CB[1]+CB[3]-46;relax(CB[0]-sx0+10,y-14,CB[0]+CB[2]-sx0-10,y+66,3);touch(y-18,y+70)};
+let heapD=false;let heapN=0;const heapStep=()=>{if(!heapD||++heapN%2)return;heapD=false;const y=CB[1]+CB[3]-46;relax(CB[0]-sx0+10,y-14,CB[0]+CB[2]-sx0-10,y+66,3);touch(y-18,y+70)};
 
 /* arena acumulada contra lo que descansa en la playa: rojo = altura, verde = objeto, azul = granos sueltos */
 const dk=document.createElement('canvas'),dx=dk.getContext('2d');let dv=0,dvT=0,dp=0,dpT=0,rf=0;
@@ -499,10 +516,16 @@ function shove(p,i,eb,ev,h){const C=12,L=23+C,Rr=367-C,r=p.r*.86,low=eb-C+(p.x-1
 /* La ola cae sobre la playa y su peso empuja hacia abajo todo lo que hay: los botones y los enlaces (la hoja se queda en su sitio). Se recolocan cuando ya no se ven */
 const EMP={L:null,d:0,a:0};
 function empujaFin(){for(const o of EMP.L||[]){o.e.style.transform=o.e.style.translate=o.e.style.rotate=''}EMP.L=null;EMP.d=EMP.a=0}
-function empuja(dt){if(SRC||calm)return;const up=flood?.up&&flood.t<50&&scene!=6;
+/* los botones aparecen cuando el agua ya dejó libre su sitio: suben un poco, frenan solos y se quedan. Lo mueve el navegador por su cuenta (opacidad y posición), así no le quita tiempo al mar */
+const BRO={t:0,n:new WeakMap},BROQ='.foot.show .btn,.foot.show .link';
+if(!SRC&&!calm)document.documentElement.classList.add('brota');
+function brota(dt){if(SRC||calm)return;if(!sea.ok||!ground.ok){if(seaT>1)document.documentElement.classList.remove('brota');return}
+ if((BRO.t-=dt)>0)return;const p=.09-BRO.t;BRO.t=.09;let i=0;for(const e of $$('.foot .sal'))if(!e.offsetParent)e.classList.remove('sal');
+ for(const e of $$(BROQ)){if(!e.offsetParent||e.classList.contains('sal'))continue;const r=e.getBoundingClientRect();if(!r.width)continue;const n=(BRO.n.get(e)||0)+p;BRO.n.set(e,n);let m=-1e9;for(let j=0;j<5;j++)m=Math.max(m,edge[clamp((r.left+r.width*(j+.5)/5)/U/WU)*(N-1)|0]);if((flood?.up||m>(r.top+OY)/U-6)&&n<9)continue;BRO.n.delete(e);e.style.animationDelay=.12*i+++'s';e.classList.add('sal')}}
+function empuja(dt){brota(dt);if(SRC||calm)return;const up=flood?.up&&flood.t<50&&scene!=6;
  if(up&&flood.t<.05&&EMP.L)empujaFin();
  if(up&&!EMP.L&&flood.t<flood.d){const L=[],ox=(WU-390)/2,oy=(HU-780)/2,S=0;
-  for(const e of $$(`.foot.show .btn,.foot.show .link,#s${scene} .drift .btn,#s${scene} .drift .link,#todos .btn,#todos .link`)){if(!e.offsetParent)continue;const r=e.getBoundingClientRect();L.push({e,x:r.left/U,y:r.top/U,w:r.width/U,h:r.height/U,q:rnd(.56,.68),s:rnd(0,6.3),b:clamp(3400/(r.width/U),14,44)})}
+  for(const e of $$(`.foot.show .btn,.foot.show .link,#s${scene} .drift .btn,#s${scene} .drift .link,#todos .btn,#todos .link`)){if(!e.offsetParent)continue;const r=e.getBoundingClientRect();L.push({e,x:r.left/U,y:(r.top+OY)/U,w:r.width/U,h:r.height/U,q:rnd(.56,.68),s:rnd(0,6.3),b:clamp(3400/(r.width/U),14,44)})}
   for(const o of L)Object.assign(o,{d:0,u:0,v:0,a:0,g:0,m:0});EMP.L=L}
  if(!EMP.L)return;
  /* al bajar la marea solo se mueve lo que sigue bajo el agua: la resaca lo devuelve a su sitio mientras lo cubre. Lo que ya quedó al aire se queda quieto donde está,
@@ -513,7 +536,7 @@ function empuja(dt){if(SRC||calm)return;const up=flood?.up&&flood.t<50&&scene!=6
  if(up)for(const o of EMP.L){const y=o.y+o.d;let c=0,l=0;for(let j=0;j<5;j++){const q=clamp((edge[clamp((o.x+o.u+o.w*(j+.5)/5)/WU)*(N-1)|0]-y)/o.h);c+=q/5;l+=q*(j-2)/6}
   const f=sm(.5,1,c),V=clamp(vel[clamp((o.x+o.u+o.w/2)/WU)*(N-1)|0],60,620);if(f>0)o.m=Math.min(1,o.m+dt*3.2);
   o.v+=(V*o.q*f-o.v)*(1-Math.exp(-dt*(f>0?7:11)));o.d+=o.v*o.m*dt;o.u+=Math.sin(seaT*2.2+o.s)*o.b*o.m*f*dt;
-  o.g+=((l*260+Math.cos(seaT*1.7+o.s)*o.b*1.5)*f-o.g*(f>0?2.2:9))*dt;o.a=clamp(o.a+o.g*o.m*dt,-20,20)}
+  o.g+=((l*260+Math.cos(seaT*1.7+o.s)*o.b*1.5)*f-o.g*(f>0?2.2:9))*dt;o.a=clamp(o.a+o.g*o.m*dt,-20,20);}
  for(const o of EMP.L){o.e.style.translate=`${(o.u*U).toFixed(2)}px ${(o.d*U).toFixed(2)}px`;o.e.style.rotate=o.a.toFixed(2)+'deg'}}
 function propsStep(dt){empuja(dt);if(!PR.length||scene==6)return;const eb=envB?envB():0,ev=envB&&envWas&&dt>0?Math.max(0,eb-envWas)/dt:0;envWas=eb;const n=Math.max(1,Math.ceil(dt/.012)),h=dt/n;if(envB){for(let q=0;q<n;q++){tipV+=(-tip*70-tipV*9)*h;tip+=tipV*h}$('#env').style.rotate=Math.abs(tip)+Math.abs(tipV)>.004?tip.toFixed(3)+'deg':''}
  for(const [i,p] of PR.entries()){const x0=p.x,y0=p.y,a0=p.a,ox0=p.ox,oy0=p.oy;let moved=false;if(envB){if(p.y>(HU+780)/2+130)continue;
@@ -614,7 +637,7 @@ function gritAll(dt){if(!grit||grit.n!=scene)return false;const mv=busy||!!flood
 function undertow(dt){const m=Math.min(6,Math.round(dt*(LIG.n?110:260)));for(let k=0;k<m;k++){const x=Math.random(),e=edge[x*(N-1)|0],y=e+4+Math.pow(Math.random(),1.5)*120;if(e<-20||y>HU||y<0)continue;const b=bareF[(y/HU*gh|0)*gw+(x*gw|0)];
   if(b>.10&&b<.93)burst(1,()=>({x:x*WU*U,y:y*U,z:0,vx:rnd(-9,9)*U,vy:-rnd(26,105)*U,vz:rnd(0,16)*U,f:1.5,l:rnd(.5,1.3),q:2,s:rnd(.6,1.7)*U,a:0,w:0,c:SANDC[Math.random()*5|0]}));
   else if(b>=.93&&Math.random()<.22)burst(1,()=>({x:x*WU*U,y:(e+rnd(1,16))*U,z:0,vx:rnd(-5,5)*U,vy:-rnd(10,50)*U,vz:0,f:2,l:rnd(.25,.7),q:2.4,s:rnd(.8,2.2)*U,a:0,w:0,c:DROPC[Math.random()*2|0]}))}}
-let shade_=null,tu=0,pies=null;const PPu=new Float32Array(12),PKu=new Float32Array(12);let veilB=1,odd=0,last=0,seaT=0,pace=[],bareT=0;
+let shade_=null,tu=0,su_=0,pies=null;const PPu=new Float32Array(12),PKu=new Float32Array(12);let veilB=1,odd=0,last=0,seaT=0,pace=[],bareT=0;
 /* La nitidez es siempre la misma mientras se mira. Solo hay tres escalones (1 · 0,86 · 0,74), nunca vuelve a subir y el cambio espera a que la ola tape la pantalla:
    así nadie ve cómo se ablandan la arena y las letras. Si bajar un escalón no alivió, el freno no era la tarjeta gráfica (ahorro de batería, 30 cuadros fijos) y se deja de tocar */
 const ESC=[1,.86,.74];let cpu=0,cpuA=0,escN=0,paceWas=0,quieta=false;
@@ -622,10 +645,11 @@ function tune(){if(pace.length<90||quieta)return;const a=[...pace].sort((x,y)=>x
  if(paceWas){const w=paceWas;paceWas=0;if(a>w.a*.95){quieta=true;escN=w.q;return}}
  if(a>.0225&&cpuA<a*600){const q=ESC.find(e=>e<quality-.01);if(q)escN=escN&&escN<quality?escN:(tune.a=a,q)}}
 function afina(){if(LIG.n&&quality>(LIG.n>1?.74:.86)&&!quieta)escN=LIG.n>1?.74:.86;if(!escN||!flood?.up||flood.t<flood.d)return;if(escN<quality)paceWas={a:tune.a,q:quality};quality=escN;escN=0;resharp=true;pace=[]}
-let resharp=false;
+let resharp=false,fxV=null,velo=false,playa=true;
 /* antes de que la ola se retire se cronometra un par de cuadros, tapados por el agua de espera: un teléfono modesto empieza ya con la nitidez que aguanta,
    en vez de ir a tirones los primeros segundos. El reloj del ajuste automático la sube después si sobra */
 function probe(){if(!sea.ok||!ground.ok)return;const px=new Uint8Array(4),end=()=>{for(const L of [ground,sea])L.g.readPixels(0,0,1,1,L.g.RGBA,L.g.UNSIGNED_BYTE,px)};const run=k=>{const t=performance.now();for(let i=0;i<k;i++)paint_(performance.now()+i);const c=performance.now()-t;end();const a=performance.now()-t;return[a/k,(a-c)/k]};run(1);const [ms,gpu]=[run(2),run(1)].sort((a,b)=>a[0]-b[0])[0];/* solo cuenta si quien va justo es la tarjeta gráfica: bajar la nitidez no alivia al procesador */if(ms>19&&gpu>ms*.45){quality=ms>28?ESC[2]:ESC[1];resharp=true}pace=[];probe.ms=ms}
+for(const e of ['pointerdown','pointermove','touchmove'])addEventListener(e,()=>LIG.toque=performance.now(),{passive:true,capture:true});
 /* un cuadro que falla no congela la playa: el siguiente ya está pedido antes de dibujar */
 let hurt=0,beat=0,turn_=0;const roll=()=>{const id=++turn_;requestAnimationFrame(ms=>id==turn_&&frame(ms))};
 /* y si el navegador deja de pedir cuadros, un reloj aparte lo despierta */
@@ -634,21 +658,22 @@ function frame(ms){roll();if(!LIG.pasa(ms))return;const t0=beat=performance.now(
 /* si la arena sale negra es que su foto no llegó a la tarjeta gráfica: se vuelve a descifrar y a subir; si no hay manera, queda la foto normal */
 let looks=0,lookT=0;function sound_(){if(!ground.ok||!ground.drawn||ground.healing||looks>3||seaT<lookT)return;lookT=seaT+(looks?1.5:4);const g=ground.g,p=new Uint8Array(4);let m=0;for(const [x,y] of [[.08,.04],[.5,.10],[.92,.05],[.3,.3]]){g.readPixels(ground.cv.width*x|0,ground.cv.height*y|0,1,1,g.RGBA,g.UNSIGNED_BYTE,p);m=Math.max(m,p[0]+p[1]+p[2])}
  if(m<110){if(++looks>3){ground.ok=false;ground.cv.style.visibility='hidden';return}lite=looks>1;ground.heal();sea.heal();bedL?.heal()}}
-function paint_(ms){const dt=Math.min(.1,Math.max(0,ms/1000-last));const raw=ms/1000-last;if(last&&!document.hidden&&raw<.6&&cpu<60){pace.push(raw);if(pace.length>90)pace.shift();tune()}if(last&&!document.hidden&&raw<1.2&&seaT>2.5)alivia(raw);afina();if(resharp){resharp=false;ground.size();sea.size();odd=0}const busy_=!!flood||bareT>0||!!gust;if(flood)bareT=3.5;else bareT-=dt;
+function paint_(ms){const dt=Math.min(.1,Math.max(0,ms/1000-last));const raw=ms/1000-last;if(last&&!document.hidden&&raw<.6&&cpu<60&&!LIG.reposo()){pace.push(raw);if(pace.length>90)pace.shift();tune()}if(last&&!document.hidden&&raw<1.2&&seaT>2.5)alivia(raw);afina();if(resharp){resharp=false;ground.size();sea.size();odd=0}{/* con la ola moviéndose nadie distingue la nitidez: el mar baja la suya hasta que la playa se queda quieta, y entonces la recupera */const e=!calm&&seaT>1&&(flood||bareT>0)?(LIG.n>1?.46:LIG.n?.54:.64)*(cover?1.2:1):1,a=sea.esc||1;if(sea.ok&&a!==e){/* sube y baja de a poco: de golpe se notaría */sea.esc=Math.abs(e-a)<.05?e:a+Math.sign(e-a)*.05;sea.all=true}}const busy_=!!flood||bareT>0||!!gust;if(flood)bareT=3.5;else bareT-=dt;
  if(!last&&!seaT&&window.AG)seaT=Math.max(0,(performance.now()-AG.t0)/1000);last=ms/1000;seaT+=dt;if(lastRub&&performance.now()-lastRub>70){lastRub=0;brush(0)}const t=calm?3:seaT,m=water(t,dt);sandStep(dt);if(gust)blow(dt);else{trickle();if(scene==3&&cover&&!busy&&(!AIR||AIR.y<AIR.h))airStep()}heapStep();fillStep();mezcla();propsStep(dt);if(flood&&!flood.up&&scene!=6)undertow(dt);if(pulse.k<1)pulse.k=Math.min(1,pulse.k+dt/.42);
  if(ground.ok){const up=sandUp()&&VJ;if(up)odd=0;const all=odd==0;if(VJ){let e=0;for(let i=0;i<N;i++)e=Math.max(e,EV[i*2]);/* al retirarse la marea se repinta el mar entero unos segundos: el agua que escurre llega más abajo que la orilla, y sin esto quedaba pintada en la página */if(flood||busy_||sea.all)sea.seco=5.5;sea.seco=(sea.seco||0)-dt;sea.part=sea.seco>0?0:Math.max(1,e+90);sea.all=false;ground.part=ground.from=0;if(flood||!damp)damp=45;else damp=Math.max(.01,damp-dt)}if(VJ?anchor()||flood&&sY()<VH||(all||sY()<VH&&odd%4==0)&&((ground.part=all||damp>1&&odd%12==0||seaT<110&&odd%48==0||groundY?0:sea.part+60),1)||(odd++,0):sands(busy_,m))ground.draw(t);if(VJ?anchored:true)sound_()}
- if(sea.ok&&(!VJ||flood||sY()<VH*1.1)){const whole=!VJ&&stirs(busy_);if(!VJ){sea.part=whole?0:Math.max(1,m+110);sea.all=false}const g=sea.g;sea.bind('E');g.texImage2D(g.TEXTURE_2D,0,g.RG32F,N,1,0,g.RG,g.FLOAT,EV);if(cover&&gust?.b){sea.bind('C');g.texImage2D(g.TEXTURE_2D,0,g.R8,gust.w,gust.h,0,g.RED,g.UNSIGNED_BYTE,gust.b)}else if(dirtyC&&cover){sea.bind('C');g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,cm);dirtyC=false}
+ if(sea.ok&&(!VJ||flood||sY()<VH*1.1)){const whole=!VJ&&stirs(busy_,m+110);if(!VJ){sea.part=whole?0:Math.max(1,m+110);sea.all=false}const g=sea.g;sea.sube('E',g.RG32F,N,1,g.RG,g.FLOAT,EV);if(cover&&gust?.b){sea.bind('C');g.texImage2D(g.TEXTURE_2D,0,g.R8,gust.w,gust.h,0,g.RED,g.UNSIGNED_BYTE,gust.b)}else if(dirtyC&&cover){sea.bind('C');g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,cm);dirtyC=false}
   if(dirtyD&&dk.width>1){sea.bind('D');g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,dk);dirtyD=false}
   dv=dvT>dv?Math.min(dvT,dv+dt/(slow?3.6:1.7)):Math.max(dvT,dv-dt/(scene==1?1.25:.45));dp=dpT>dp?Math.min(dpT,dp+dt/1.7):Math.max(dpT,dp-dt/1.3);rf+=((flood?0:1)-rf)*(1-Math.exp(-dt*(flood?9:2.2)));for(let i=0;i<10;i++)RP[i*4+2]+=dt;
-  tu+=((flood&&scene!=6?1:0)-tu)*(1-Math.exp(-dt*(flood?5:1.1)));sea.uni('TU',tu);sea.uni('DV',calm?dvT:sm(0,1,dv));sea.uni('RF',rf<.02?0:rf);sea.uni('DL',scene==3||VJ?0:.115);g.uniform4fv(sea.u.RP||(sea.u.RP=g.getUniformLocation(sea.p,'RP')),RP);
+  su_+=((flood?.up&&scene!=6?1:0)-su_)*(1-Math.exp(-dt*(flood?.up?6:1.6)));tu+=((flood&&scene!=6?1:0)-tu)*(1-Math.exp(-dt*(flood?5:1.1)));sea.uni('TU',tu);sea.uni('SU',su_);sea.uni('DV',calm?dvT:sm(0,1,dv));sea.uni('RF',rf<.02?0:rf);sea.uni('DL',scene==3||VJ?0:.115);g.uniform4fv(sea.u.RP||(sea.u.RP=g.getUniformLocation(sea.p,'RP')),RP);
   const til=$(`#s${scene} .tilt`)&&!calm&&Math.abs(tl.x)+Math.abs(tl.y)>.002;const zt=scene==1?1.7:1;sea.uni('TL',til?tl.y*-3.4*zt*Math.PI/180:0,til?tl.x*4*zt*Math.PI/180:0);sea.uni('WU',WU);{const r=REST[scene]?.[0]||[0,0,1,1];sea.uni('SL',...(scene>1?SL:[0,0,0,0]));sea.uni('LI',LIM.k);sea.uni('Q',r[0]+r[2]/2+(WU-390)/2,r[1]+r[3]/2+(HU-780)/2,r[2]/2,r[3]/2)};sea.uni('V',cover*veil);sea.uni('FO',FO);sea.uni('GO',GO);sea.uni('EB',envB?envWas+(HU-780)/2:-99);sea.uni('DP',calm?dpT:sm(0,1,dp));sea.uni('BU',scene!=6&&(flood||bareT>0)?1:0);veilB=!flood||!flood.up?1:flood.ok?0:Math.min(1,veilB+dt/.3);sea.uni('BV',veilB);{sea.uni('EM',EMP.d,EMP.a*Math.PI/180);const a=(REST[scene]?.[0]?.[4]||0)*Math.PI/180;sea.uni('QR',Math.cos(a),Math.sin(a),scene*17.3,scene>1&&scene!=6?1:0)};for(let i=0;i<3;i++){const p=PR[i];PPu.set(p?[p.hx+(WU-390)/2,p.hy+(HU-780)/2,p.bx,p.by]:[-999,-999,0,0],i*4);PKu.set(p?[p.ba*Math.PI/180,1-p.wear,p.w*.46,0]:[0,1,1,0],i*4)}g.uniform4fv(sea.u.PP||(sea.u.PP=g.getUniformLocation(sea.p,'PP')),PPu);g.uniform4fv(sea.u.PK||(sea.u.PK=g.getUniformLocation(sea.p,'PK')),PKu);sea.uni('B',...CB);sea.uni('BO',...bore);sea.draw(t)}
- if(!SRC){const h=!!flood?.up;if(h!==shade_){shade_=h;const p=$('.palma');if(p)p.style.opacity=h?0:''}}if(beds.length)bedStep(dt);if(!SRC)tilt(dt),cardLife(dt);const gm=!SRC&&gritAll(dt),live=crumbs.length+ps.length>0;if(inked||gm||live){fc.clearRect(0,0,fx.width,fx.height);crumbsStep(dt);particles(dt);if(grit&&grit.n==scene)gritDraw(fc,grit,U*fxd)}inked=live;if(swell)swell(clamp(m/FULL()))}
+ if(!SRC){const h=!!flood?.up;if(h!==shade_){shade_=h;const p=$('.palma');if(p)p.style.opacity=h?0:''}}if(beds.length)bedStep(dt);if(!SRC)tilt(dt),cardLife(dt);const gm=!SRC&&gritAll(dt),live=crumbs.length+ps.length>0;if(inked||gm||live){fc.clearRect(0,0,fx.width,fx.height);crumbsStep(dt);particles(dt);if(grit&&grit.n==scene)gritDraw(fc,grit,U*fxd)}inked=live;{const v=live||gm;if(v!==fxV){fxV=v;fx.style.visibility=v?'':'hidden'}const w=!!flood&&seaT>3;if(w!==velo){velo=w;document.documentElement.classList.toggle('ola',w)}const pl=!(ground.ok&&ground.drawn&&seaT>3&&!VJ&&ROLE!='panel');if(pl!==playa){playa=pl;$('#beach').style.visibility=pl?'':'hidden'}}if(swell)swell(clamp(m/FULL()))}
 /* qué parte de la arena toca repintar en este cuadro */
-function sands(busy_,m){odd++;if(busy_){if(LIG.n<2&&odd%2)return false;/* bajo el mar hondo no se ve la arena: no se pinta */let e=1e9;for(let i=0;i<N;i++)e=Math.min(e,EV[i*2]);stain(Math.max(0,e-(262-140*tu)-70),1e4)}else{if(odd%3==0)stain(0,m+70);if(odd%14==0)stain(0,1e4)}const oy=(HU-780)/2;if(pulse.k<1||pulse.was){stain(pulse.r[1]+oy-10,pulse.r[3]+oy+14);pulse.was=pulse.k<1}
+/* mientras la arena se seca se repasa entera seguido; después, muy de vez en cuando. Siempre entera: por pedazos se veían cortes */
+let secaT=0;function sands(busy_,m){odd++;if(busy_){secaT=seaT+14;if(LIG.n<2&&odd%2)return false;/* bajo el mar hondo no se ve la arena: no se pinta */let e=1e9;for(let i=0;i<N;i++)e=Math.min(e,EV[i*2]);stain(Math.max(0,e-(262-140*tu)-70),1e4)}else if(odd%3==0)stain(0,odd%(seaT<secaT?12:48)?m+70:1e4);const oy=(HU-780)/2;if(pulse.k<1||pulse.was){stain(pulse.r[1]+oy-10,pulse.r[3]+oy+14);pulse.was=pulse.k<1}
  if(spanG[1]<0)return false;ground.from=Math.max(0,spanG[0]);ground.part=Math.min(HU+2,spanG[1]);spanG[0]=1e9;spanG[1]=-1;return ground.part>ground.from}
 /* con todo quieto solo se dibuja la franja del agua; la hoja, su arena y las conchas se repintan cuando algo las mueve */
-let calmK='',seaN=0;function stirs(busy_){const k=[dvT-dv,dpT-dp,LIM.k,...SL,cover&&dirtyC,dirtyD,scene,cover*veil].join()+PR.map(p=>p.bx.toFixed(2)+p.by.toFixed(2)+p.ba.toFixed(1)+p.wear.toFixed(3)).join(),moved_=k!==calmK;calmK=k;
- return busy_||sea.all||moved_||envB||dv!=dvT||dp!=dpT||rf<.985||cover&&dirtyC||Math.abs(tl.x)+Math.abs(tl.y)>.002||tl.on||(tl.on=false,++seaN%9==0)}
+let calmK='',seaN=0;function stirs(busy_,m){const k=[dvT-dv,dpT-dp,LIM.k,...SL,cover&&dirtyC,dirtyD,scene,cover*veil].join()+PR.map(p=>p.bx.toFixed(2)+p.by.toFixed(2)+p.ba.toFixed(1)+p.wear.toFixed(3)).join(),moved_=k!==calmK;calmK=k;
+ return busy_||sea.all||moved_||envB||dv!=dvT||dp!=dpT||rf<.985||cover&&dirtyC||Math.abs(tl.x)+Math.abs(tl.y)>.002||tl.on||(tl.on=false,++seaN%24==0)}
 
 /* ---------- sonido: olas sintetizadas ---------- */
 let ac,master,swell=null,mus=null;
@@ -783,7 +808,8 @@ setInterval(tick,200);
 function fiesta(){if(calm)return;buzz([20,60,20,60,40]);suena('granos',{v:.5});pisa(.9);suena(GAV,{v:.36,t:.6});for(let i=0;i<60;i++)setTimeout(()=>{if(scene!=4||busy)return;const [X,Y]=spot(i);burst(8,()=>({x:(X+rnd(-3,3))*U,y:(Y+rnd(-3,3))*U,z:0,vx:((X-RC[0])*rnd(.1,.6)+rnd(-14,14))*U,vy:((Y-RC[1])*rnd(.1,.6)+rnd(-14,14))*U,vz:rnd(110,260)*U,f:1.2,l:rnd(.9,1.8),q:1.7,s:rnd(1,2.8)*U,a:0,w:0,g:1,c:SANDC[Math.random()*5|0]}))},i*22)}
 /* al cambiar de etapa (cierra la lista, llega el día, pasa la boda) o de luz, la página abierta se pone al día sola */
 let stageK='',luzN=0;setInterval(()=>{if(ROLE=='panel'||busy||document.hidden)return;const k=stage_();if(stageK&&k!=stageK&&!edit&&!sending){dress();if(scene==5){foot5();HINT[5]()}}stageK=k;if(++luzN%6==0){const a=LUZ.rgb.join();LUZ.set();if(a!=LUZ.rgb.join()){stain(0,1e4);sea.all=true;noche_()}}},10000);
-const noche_=()=>{secaH();const c=document.documentElement.classList;c.toggle('noche',LUZ.noche);c.toggle('tarde',!LUZ.noche&&LUZ.h>16.2);c.toggle('alba',!LUZ.noche&&LUZ.h<7.6)};
+const PAPEL={};async function tintes(){const k=LUZ.noche?'noche':LUZ.h>16.2?'tarde':LUZ.h<7.6?'alba':'',T={noche:'#dbdbdd',tarde:'#fffaf0',alba:'#fffdf8'}[k];for(const e of $$('.letter,.sheet')){e.style.backgroundImage='';if(!T)continue;const u=getComputedStyle(e).backgroundImage.match(/url\("?(.*?)"?\)/)?.[1];if(!u)continue;try{const b=await(PAPEL[k+u]||(PAPEL[k+u]=(async()=>{const i=new Image;i.src=u;await i.decode();const c=document.createElement('canvas'),g=c.getContext('2d');c.width=i.naturalWidth;c.height=i.naturalHeight;g.drawImage(i,0,0);g.globalCompositeOperation='multiply';g.fillStyle=T;g.fillRect(0,0,c.width,c.height);g.globalCompositeOperation='destination-in';g.drawImage(i,0,0);const o=await new Promise(r=>c.toBlob(r,'image/webp',.92));c.width=1;const l=URL.createObjectURL(o),z=new Image;z.src=l;await z.decode();return l})()));e.style.backgroundImage=`url("${b}")`}catch(x){}await nap()}}
+const noche_=()=>{secaH();if(ROLE!='panel')setTimeout(()=>tintes(),seaT>5?0:1200);const c=document.documentElement.classList;c.toggle('noche',LUZ.noche);c.toggle('tarde',!LUZ.noche&&LUZ.h>16.2);c.toggle('alba',!LUZ.noche&&LUZ.h<7.6)};
 noche_();if(ROLE!='panel'){if(!window.MOCKAPI&&ROLE!='libro')(async()=>{try{const t0=Date.now(),r=await fetch('version.txt',{method:'HEAD',cache:'no-store'}),d=Date.parse(r.headers.get('date')||'');if(r.ok&&d&&!+r.headers.get('age')&&Math.abs(d-(t0+Date.now())/2)>12e4){skew=d-(t0+Date.now())/2;dress();if(scene==4)tick(true)}}catch(e){}})()}
 
 /* ---------- gestos ---------- */
@@ -819,12 +845,12 @@ function roll_(on){clearInterval(reel);reel=0;const L=$$('#photo i span');if(!on
  reel=setInterval(()=>{if(scene!=3)return roll_(false);if(document.hidden)return;const a=L[frameN],b=L[frameN=(frameN+1)%L.length];L.forEach(s=>{if(s!=a&&s!=b)s.className='';s.style.zIndex=''});b.className='';void b.offsetWidth;b.style.zIndex=1;b.className='on';a.className='on'},5200)}
 const reveal=()=>{gritSeat(3,2.2);$('#f3').classList.add('show');$('#photo').classList.add('walk');clearInterval(reel);setTimeout(()=>scene==3&&roll_(true),600)};
 const show=n=>{if(!G&&!pub)n=5;edit=false;callar();$('#bot').hidden=true;$$('.scene').forEach(s=>{s.classList.toggle('on',s.id==='s'+n);s.style.cssText=''});scene=n;if(n==7)botella();envB=null;envWas=0;tip=tipV=0;$('#env').style.rotate='';$$('.foot').forEach(f=>f.classList.remove('show'));tl.x=tl.y=tl.tx=tl.ty=tl.fx=tl.fy=tl.vx=tl.vy=0;tl.on=false};
-async function go(n){if(busy)return;busy=true;callar();const vB=n==7?trae3().catch(e=>{console.warn(e);try{bote3(false)}catch(_){}}):B3?.on&&scene==7?saca3().then(()=>bote3(false)):null;if(n==5&&G&&!done)for(const k of ['si','no'])vozPide(k).catch(()=>{});const old=$(`#s${scene} .drift`),k=f=>path(x=>{const [X,Y,r]=f(x);return{transform:`translate(${X*U}px,${Y*U}px) rotate(${r}deg)`}},60);
+async function go(n){if(busy)return;busy=true;callar();if(!calm&&scene==7&&E3.abierta&&B3?.on)await cap(guarda3(),9000).catch(e=>console.warn(e));const vB=n==7?trae3().catch(e=>{console.warn(e);try{bote3(false)}catch(_){}}):B3?.on&&scene==7?saca3().then(()=>bote3(false)):null;if(n==5&&G&&!done)for(const k of ['si','no'])vozPide(k).catch(()=>{});const old=$(`#s${scene} .drift`),k=f=>path(x=>{const [X,Y,r]=f(x);return{transform:`translate(${X*U}px,${Y*U}px) rotate(${r}deg)`}},60);
  if(old&&!sea.ok)anim(old,k(x=>{const e=sm(.25,1,x);return[5*e*Math.sin(x*4),16*e*e,-.9*e*e+.4*e*Math.sin(x*7)]}),{duration:1900,easing:'linear'});await surge(FULL(),2.9);await Promise.race([Promise.all([warm,n==3?photos():0]),new Promise(r=>setTimeout(r,9000))]);/* el cambio de escena se reparte en varios cuadros, con todo tapado por el mar, para que el agua no dé un tirón */
  sandClear();clearL();await nap();old?.getAnimations().forEach(a=>a.cancel());empujaFin();cover=0;if(vB){await Promise.race([vB,new Promise(r=>setTimeout(r,11000))]);for(let i=0;i<70&&E3.llega&&!E3.cerca_;i++)await wait(50)}else if(B3?.on)bote3(false);show(n);placeProps(n,true);moja($$(`#s${n} .letter,#s${n} .sheet`));if(n==1)resetEnv();await nap();seat(n,-1);await nap();
  if(n==3){$('#e-sweep').getAnimations().forEach(a=>a.cancel());$('#photo').classList.remove('walk');roll_(false);bury();await nap()}HINT[n]?.();if(LINES[HID[n]]&&!(n==5&&done))write(HID[n]);if(n==4){await nap();tick(true)}
  const d=$(`#s${n} .drift`);if(d&&n!=3){d.animate(k(x=>{const t=x*3.6,g=1-sm(.72,1,x);return[6*Math.exp(-1.2*t)*Math.sin(2.5*t+.6)*g,18*Math.exp(-1.4*t)*Math.cos(1.9*t)*g,1.1*Math.exp(-1.2*t)*Math.cos(2.1*t+.5)*g]}),{duration:calm?1:1500,easing:'linear'})}
- /* los botones se ponen con todo tapado por el mar: el agua los descubre quietos, y no aparecen ni se acomodan después */{const f=n!=3&&$('#f'+n);if(f){f.classList.add('ya','show');setTimeout(()=>f.classList.remove('ya'),900)}}
+ /* los botones se preparan con todo tapado por el mar; salen de la arena cuando el agua deja libre su sitio (brota) */{const f=n!=3&&$('#f'+n);if(f){f.classList.add('ya','show');setTimeout(()=>f.classList.remove('ya'),900)}}
  await wait(160);const p=surge(null,4.4);await wait(3100);if(n==3&&sea.ok)demo();else if(n==3){cover=0;reveal()}busy=false;if(n==5){nudge();/* la botella se prepara con calma, antes de que la pidan */if(!calm)setTimeout(()=>scene==5&&!busy&&!B3&&(cardi(),hacerB3()),1800)}if(n==1)await p}
 /* enlace eliminado o incompleto: solo la playa y una tarjeta que lo explica */
 function closed(){document.body.classList.add('closed');show(5);cover=0;placeProps(5,true);seat(5,900)}
@@ -958,14 +984,25 @@ $('#seal').onclick=open;$$('[data-next]').forEach(b=>b.onclick=()=>go(+b.dataset
 const fit=(el,size,max,min)=>{const c=document.createElement('canvas').getContext('2d');c.font='100px Ephesis';const w=c.measureText(el.textContent).width/100;el.style.fontSize=`calc(var(--u)*${Math.max(min,Math.min(size,max/Math.max(1,w)))})`};
 function dress(){plural=!!G&&G.seats>1;
 $('#vow').innerHTML=after()?'gracias por ser parte del comienzo<br>de nuestra vida juntos':pub?'queremos compartir contigo<br>el comienzo de nuestra vida juntos':plural?'queremos celebrar con ustedes<br>el comienzo de nuestra vida juntos':'queremos celebrar contigo<br>el comienzo de nuestra vida juntos';
-const L=$('#slot .letter');if(L)L.querySelector('.vow').innerHTML=$('#vow').innerHTML;setup();if(G)fit($('#guest'),47,275,30);const p=$('#para');p.textContent=G?G.name:pub?'Para ti':'';if(p.textContent)fit(p,31,216,15)}
+const L=$('#slot .letter');if(L)L.querySelector('.vow').innerHTML=$('#vow').innerHTML;setup();if(G)fit($('#guest'),47,275,30);const p=$('#para');p.textContent=G?G.name:pub?'Para ti':'';if(p.textContent){fit(p,31,216,15);tintaK='';tinta().catch(()=>{})}}
+/* el nombre va escrito con pluma sobre el papel del sobre: la tinta se corre un poco por la fibra, se junta en las orillas del trazo, se aclara donde la pluma iba rápido
+   y el papel queda apenas hundido. Se dibuja una sola vez, con el grano del propio sobre */
+let tintaK='';async function tinta(){const p=$('#para'),t=p.dataset.t=p.textContent||p.dataset.t;if(!t)return;const q=Math.min(3,devicePixelRatio||1)*U,W=Math.round(268*q),h=Math.round(46*q),k=[t,W].join();if(tintaK==k||W<60)return;tintaK=k;const fs=parseFloat(getComputedStyle(p).fontSize)/U;await document.fonts.load(`40px Ephesis`,t);const im=$('#env .front');await im.decode().catch(()=>{});if(tintaK!=k)return;
+ const c=document.createElement('canvas');c.width=W;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.font=`400 ${fs*q}px Ephesis,cursive`;x.textAlign='center';x.textBaseline='middle';x.fillText(t,W/2,h*.52);const a0=x.getImageData(0,0,W,h).data,m=new Float32Array(W*h);for(let i=0;i<m.length;i++)m[i]=a0[i*4+3]/255;
+ /* el grano se lee del papel que tiene debajo */x.clearRect(0,0,W,h);const e=im.naturalWidth/348;let gr=null;try{x.drawImage(im,40*e,215*e,268*e,46*e,0,0,W,h);const g=x.getImageData(0,0,W,h).data,l=new Float32Array(W*h);for(let i=0;i<l.length;i++)l[i]=(g[i*4]*.5+g[i*4+1]*.5)/255;const b=box(l,W,h,3*q);gr=l.map((v,i)=>clamp((v-b[i])*9,-1,1))}catch(e){gr=new Float32Array(W*h)}
+ const b1=box(m,W,h,.45*q),b2=box(box(m,W,h,1.1*q),W,h,1.1*q),b3=box(box(m,W,h,2.6*q),W,h,2.4*q),D=x.createImageData(W,h),d=D.data,A=new Float32Array(W*h);
+ for(let y=0,i=0;y<h;y++)for(let u=0;u<W;u++,i++){if(b3[i]<.004)continue;const X=u/q,Y=y/q,f=vn(X*1.1+Y*.5,Y*2.6)-.5,z=.6*b1[i]+.4*m[i]+f*.30*Math.min(1,b2[i]*3)+gr[i]*.10;A[i]=sm(.34,.60,z)}
+ const s1=Math.max(1,Math.round(.55*q));for(let y=0,i=0;y<h;y++)for(let u=0;u<W;u++,i++){if(b3[i]<.004)continue;const X=u/q,Y=y/q,a=A[i],or=a*clamp(1-b2[i]*1.05),pr=.70+.30*vn(X*.075+3,Y*.05)+.10*(vn(X*.5,Y*.5)-.5),de=clamp(a*(pr+or*.42)*(.93-.20*gr[i])),ha=Math.max(0,b2[i]-a*.6)*.20+b3[i]*.07,
+   up=i>=s1*W+s1?A[i-s1*W-s1]:0,lz=Math.max(0,up-a)*.42,T=Math.min(.97,de+ha*(1-de)),j=i*4;/* color de tinta azul marino que tira a verde donde quedó aguada */
+   const k_=clamp(de*1.15);let R=22+26*(1-k_),Gg=62+44*(1-k_),B=104+48*(1-k_),O=T;if(lz>.01){const w=lz*(1-T),s=O+w||1;R=(R*O+226*w)/s;Gg=(Gg*O+244*w)/s;B=(B*O+252*w)/s;O=s}d[j]=R;d[j+1]=Gg;d[j+2]=B;d[j+3]=O*255}
+ x.putImageData(D,0,0);c.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%';p.textContent='';p.append(c);p.classList.add('pluma')}
 const phone=matchMedia('(pointer:coarse)').matches,wa=(a,lines)=>a.href=(phone?`https://wa.me/${PHONE}?text=`:`https://web.whatsapp.com/send?phone=${PHONE}&text=`)+encodeURIComponent(lines.join('\n'));
 function people(){const n=coming.filter(Boolean).length,t=G.seats,y=$('#yes');y.textContent=edit?'Guardar respuesta':'Confirmar asistencia';
  $('#count').textContent=t==1?'':n==t?`Asistirán los ${t}`:n?`${n==1?'Asistirá':'Asistirán'} ${n} de ${t}`:'Marquen al menos una concha';y.disabled=!n}
 const past=after;
 function door(){const b=$('#door');b.textContent=done?'Ver mi respuesta':'Confirmar asistencia';b.hidden=past()&&!done;$('#f4g').hidden=pub;$('#f4p').hidden=!pub;{const m=pub&&!!MIA.get();$('#mia').hidden=!m;$('#ini').hidden=m}spot_();foot5()}
 function foot5(){$('#f5a').hidden=!!done||edit;$('#f5b').hidden=!done||edit;$('#f5c').hidden=!edit;$('#redo').hidden=shut();$('#otra').hidden=!shut();if(done){YA7.pinta();YA7.mira()}avisoBt();voz5()}
-function setup(){door();const late=!!G&&!done&&shut();if(pub)return;$('#p1').hidden=!G||!!done||late;$('#p0').hidden=!!G&&!late;$('#need').hidden=late&&past();if(late){wa($('#need'),['¡Hola, Vladimir y Angie!',`Soy de la invitación de ${G.name}. No alcancé a responder a tiempo.`]);$('#p2').hidden=true;$('#f5').hidden=false;$('#no-t').textContent=past()?'¡Ya nos casamos!':'La lista ya cerró';$('#ask').textContent=past()?`Gracias por ser parte de nuestra historia, ${G.name}.`:`Las respuestas se recibieron hasta el ${CIERRE}. ${plural?'Escríbannos':'Escríbenos'} y lo vemos juntos.`;return}$('#p2').hidden=!G||!done;if(!G){if(dead||inv?.bad){$('#no-t').textContent=dead?'Este enlace ya no es válido':'Este enlace llegó incompleto';$('#ask').textContent=dead?'Si crees que es un error, escríbenos y lo revisamos.':'Ábrelo de nuevo desde el mensaje que te enviamos, o escríbenos y te lo mandamos otra vez.';$('#need').textContent='Escribir a los novios'}
+function setup(){door();$('#p3').hidden=true;const late=!!G&&!done&&shut();if(pub)return;$('#p1').hidden=!G||!!done||late;$('#p0').hidden=!!G&&!late;$('#need').hidden=late&&past();if(late){wa($('#need'),['¡Hola, Vladimir y Angie!',`Soy de la invitación de ${G.name}. No alcancé a responder a tiempo.`]);$('#p2').hidden=true;$('#f5').hidden=false;$('#no-t').textContent=past()?'¡Ya nos casamos!':'La lista ya cerró';$('#ask').textContent=past()?`Gracias por ser parte de nuestra historia, ${G.name}.`:`Las respuestas se recibieron hasta el ${CIERRE}. ${plural?'Escríbannos':'Escríbenos'} y lo vemos juntos.`;return}$('#p2').hidden=!G||!done;if(!G){if(dead||inv?.bad){$('#no-t').textContent=dead?'Este enlace ya no es válido':'Este enlace llegó incompleto';$('#ask').textContent=dead?'Si crees que es un error, escríbenos y lo revisamos.':'Ábrelo de nuevo desde el mensaje que te enviamos, o escríbenos y te lo mandamos otra vez.';$('#need').textContent='Escribir a los novios'}
   wa($('#need'),['¡Hola, Vladimir y Angie!',dead?'El enlace de mi invitación ya no es válido. ¿Me ayudan?':'Mi enlace de la invitación llegó incompleto. ¿Me lo mandan otra vez?']);return}
  if(done&&!edit)return thanks();$('#p1').hidden=false;$('#p2').hidden=true;
  const t=G.seats,w=$('#shells'),src=$('.prop').src;coming=Array.from({length:t},(_,i)=>!edit||done!='si'||i<(G.count??t));w.className='shells '+(t<=3?'few':t<=8?'':'many');
@@ -980,7 +1017,7 @@ let sending=false,tarde=false;
 async function answer(yes){const n=yes?coming.filter(Boolean).length:0,b=$(yes?'#yes':'#no'),t=b.textContent;if(sending||yes&&!n)return;sending=true;asked++;b.textContent='Enviando…';$('#yes').disabled=$('#no').disabled=true;$('#fail').hidden=true;let r;
  // una red que parpadea no cuesta la respuesta: se intenta tres veces, y repetirla nunca la duplica
  for(let i=0;i<3&&!r;i++)try{r=VER?{name:G.name,seats:G.seats,status:yes?'si':'no',count:n,v:Date.now()}:await api({a:'resp',id:G.hash,n,v:G.v||0},20000)}catch(e){if(i<2)await new Promise(k=>setTimeout(k,1200*(i+1)))}if(!r){$('#fail').hidden=false;later({id:G.hash,n,v:G.v||0})}else later(null);sending=false;b.textContent=t;$('#no').disabled=false;people();if(!r)return;if(r.gone){remember(null);dead=true;G=null;return setup()}
- edit=false;other=!!(r.ya);if(r.lugar){place=r.lugar;try{localStorage.setItem(HERE(),JSON.stringify(place))}catch(e){}}G={...G,name:r.name,seats:r.seats,count:r.count,v:r.v};
+ edit=false;other=!!(r.ya);if('regalo' in r)regalo=r.regalo;if(r.lugar){place=r.lugar;try{localStorage.setItem(HERE(),JSON.stringify(place))}catch(e){}}G={...G,name:r.name,seats:r.seats,count:r.count,v:r.v};
  if(r.cerrado&&r.status=='pendiente'){dress();return HINT[5]()}tarde=!!r.cerrado;
  done=r.status;remember(done);buzz(12);thanks();fadeL('#e-ask');$('#f5').classList.remove('show');agradecer();recuerdo();setTimeout(()=>{foot5();if(done&&scene==5&&!busy)$('#f5').classList.add('show')},1700);setTimeout(()=>{if(done&&!edit&&scene==5&&!busy){HINT[5]();cellsOf('#e-ask',i=>capF[i]=1)}},1500);turn('#p1','#p2')}
 /* sin señal la respuesta no se pierde: queda en el teléfono y sale sola en cuanto vuelve la conexión, aunque se haya cerrado la página */
@@ -988,7 +1025,7 @@ const COLA='va-cola',queued=()=>{try{return JSON.parse(localStorage.getItem(COLA
 let flushing=false;async function flush_(){const o=!SRC&&!VER&&!flushing&&!sending&&!document.hidden&&queued();if(!o||!G||o.id!=G.hash||edit&&scene!=5)return;flushing=true;const q=asked;try{const r=await api({a:'resp',...o},20000);if(q===asked&&!sending){later(null);$('#fail').hidden=true;edit=false;take(r);other=!!r.ya;tarde=!!r.cerrado&&!!done;if(done)thanks()}}catch(e){}flushing=false}
 if(ROLE!='panel'){addEventListener('online',flush_);setInterval(flush_,12000);setTimeout(flush_,2500)}
 /* corregir: se parte de lo ya respondido; si otra persona lo cambió mientras tanto, se muestra lo suyo y no se pisa */
-$('#redo').onclick=()=>{if(busy||sending||!done)return;edit=true;const d=done;setup();$('#p1').hidden=true;$('#p2').hidden=false;foot5();HINT[5]();turn('#p2','#p1')};
+$('#redo').onclick=()=>{if(busy||sending||!done||!$('#p3').hidden)return;edit=true;const d=done;setup();$('#p1').hidden=true;$('#p2').hidden=false;foot5();HINT[5]();turn('#p2','#p1')};
 $('#keep').onclick=()=>{if(sending)return;edit=false;thanks();foot5();HINT[5]();turn('#p1','#p2')};
 /* compartir siempre lleva la invitación pública, nunca el enlace personal */
 $('#mia').onclick=()=>{const h=MIA.get();if(h)location.hash=h};
@@ -1000,7 +1037,11 @@ $('#share').onclick=async()=>{const d=COMP();if(navigator.share&&!window.PRUEBAM
  const t=encodeURIComponent(d.text+' '+d.url),u=encodeURIComponent(d.url),x=encodeURIComponent(d.text),L={wa:'https://wa.me/?text='+t,tg:`https://t.me/share/url?url=${u}&text=${x}`,fb:'https://www.facebook.com/sharer/sharer.php?u='+u,ma:`mailto:?subject=${encodeURIComponent(d.title)}&body=${t}`,sm:(/iPhone|iPad/.test(navigator.userAgent)?'sms:&body=':'sms:?body=')+t};for(const k in L)$('#c-'+k).href=L[k];$('#c-co span').textContent='Copiar enlace';$('#comp').showModal()};
 $('#c-co').onclick=async()=>{$('#c-co span').textContent=await copiaE(COMP().url)?'Copiado':'No se pudo copiar'};$('#comp').onclick=e=>{if(e.target==$('#comp')||e.target.closest('a,#c-x'))$('#comp').close()};
 $('#yes').onclick=()=>answer(true);$('#no').onclick=()=>answer(false);
-function thanks(){setTimeout(door);const y=done=='si',A=after(),H=today()&&y;$('#sum').textContent=A?y?'¡Gracias!':'Los extrañamos':H?'¡Es hoy!':y?'¡Gracias!':'Gracias por avisarnos';fit($('#sum'),y?66:47,275,30);$('#when').hidden=!y||A;const c=G?.count,q=c&&plural?`: ${c==1?'viene 1':'vienen '+c} de ${G.seats}`:'';
+/* una muestra de cariño: solo para quien viene, y solo antes de la boda */
+function cariño(){const v=done=='si'&&!after();$('#regalo').hidden=!v;$('#regalo-t').textContent=`${plural?'Su':'Tu'} compañía ya es nuestro regalo. Si además ${plural?'les':'te'} nace un detalle, un sobre con cariño nos ayudará a empezar esta vida juntos.`;const R=regalo&&regalo.c?regalo:null;$('#trans').hidden=!v||!R;if(R){$('#r-b').textContent=R.b;$('#r-c').textContent=R.c;$('#r-n').textContent=R.n;$('#r-g').textContent=`Gracias por pensar en nosotros. ${plural?'Aquí tienen':'Aquí tienes'} los datos, sin ningún compromiso.`}}
+$('#trans').onclick=()=>{if(busy||sending)return;turn('#p2','#p3')};$('#r-v').onclick=()=>turn('#p3','#p2');
+$('#r-k').onclick=async()=>{const b=$('#r-k'),ok=await copiaE(regalo.c);b.textContent=ok===false?'Mantén presionado el número':'Copiado';setTimeout(()=>b.textContent='Copiar cuenta',2200)};
+function thanks(){setTimeout(door);$('#p3').hidden=true;cariño();const y=done=='si',A=after(),H=today()&&y;$('#sum').textContent=A?y?'¡Gracias!':'Los extrañamos':H?'¡Es hoy!':y?'¡Gracias!':'Gracias por avisarnos';fit($('#sum'),y?66:47,275,30);$('#when').hidden=!y||A;const c=G?.count,q=c&&plural?`: ${c==1?'viene 1':'vienen '+c} de ${G.seats}`:'';
  $('#how').textContent=A?y?`Por celebrar con nosotros, ${G?.name||''}.`:'Gracias por el cariño de siempre.':tarde?'La lista ya cerró: la respuesta anterior sigue igual.':H?`${plural?'Los':'Te'} esperamos a las 4:30 de la tarde.`:other?`Alguien de la familia ya respondió${y?q:' que no podrán venir'}.`:y?`${plural?'Su':'Tu'} asistencia queda confirmada${q}.`:plural?'Los vamos a extrañar.':'Te vamos a extrañar.'}
 async function turn(a,b){const A=$(a),B=$(b);await anim(A,[{opacity:1,transform:'none'},{opacity:0,transform:`translateY(${-8*U}px)`}],{duration:220});A.hidden=true;B.hidden=false;A.getAnimations().forEach(x=>x.cancel());B.animate([{opacity:0,transform:`translateY(${10*U}px)`},{opacity:1,transform:'none'}],{duration:calm?1:420,easing:'cubic-bezier(.2,.8,.3,1)'})}
 
@@ -1058,6 +1099,15 @@ function bedStep(dt){const look=bedT++%12==0;
 /* el lienzo de arena mide dos pantallas y viaja con la página; solo se vuelve a pintar cuando el recorrido se acerca a su orilla */
 let damp=0,anchored=false,moved=false,anchorN=0,pageH=0;
 function anchor(){if(anchorN++%15==0)pageH=(SRC?document.body.scrollHeight:$('#t-in').offsetHeight)/U;const max=Math.max(0,pageH-HU*2),y=clamp(sY()/U-HU*.5,0,max);if(!anchored||Math.abs(y-groundY)>HU*.32||(y==0||y==max)&&y!=groundY){anchored=moved=true;groundY=y;$('#ground').style.top=y*U+'px';return true}return false}
+/* el panel cambia de vista como la invitación: la ola sube, tapa todo, y al bajar deja a la vista lo nuevo. Si la página está bajada, el mar entra por el borde de la pantalla */
+async function oleada(f){if(calm||!sea.ok||oleada.on||document.hidden||flood){await f();return}oleada.on=true;const e=$('#sea'),P=$('#novios'),b=document.body.classList,n=oleada.n=(oleada.n||0)+1,y0=padT*U;P.style.pointerEvents='none';b.add('tide');
+ if(scrollY>y0+2){e.style.top=scrollY-y0+'px';e.animate([{transform:`translateY(${-Math.min(scrollY,VH*.3)}px)`},{transform:'none'}],{duration:600,easing:'ease-out'})}
+ const c=$('#n-cta');if(c.offsetParent&&!c.classList.contains('lee')&&innerWidth<960)c.animate(path(x=>({translate:`${4*Math.sin(x*5)*U}px ${78*x*x*U}px`,rotate:`${-3*x*Math.sin(x*4)}deg`}),24),{duration:620,delay:1000,easing:'linear',fill:'forwards'});
+ try{await surge(FULL(),1.7);await f();e.style.top=scrollY>y0+2?scrollY-y0+'px':'';await nap();await wait(300)}finally{c.getAnimations().forEach(a=>a.cancel());P.style.pointerEvents='';oleada.on=false}
+ sale([...$$('#n-dlg .b,#n-dlg .t:not([hidden])'),$('#n-cta .b')]);
+ surge(null,3.3).then(()=>{if(oleada.n!=n||oleada.on)return;const Y=parseFloat(e.style.top)||0,fin=()=>{if(oleada.n==n&&!oleada.on){b.remove('tide');e.style.top=''}};if(!Y)return fin();e.animate([{transform:'none'},{transform:'translateY(-190px)'}],{duration:900,easing:'ease-in'}).finished.then(fin,fin)})}
+/* los botones del panel también asoman desde abajo cuando el agua los descubre: primero los de abajo, con peso, pasando apenas de largo */
+function sale(L){if(calm)return;for(const e of L){if(!e?.offsetParent)continue;const r=e.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)continue;const g=rnd(-1.4,1.4);e.animate(path(x=>{const t=x*1.9,s=Math.exp(-3.8*t)*(Math.cos(3.1*t)+1.22*Math.sin(3.1*t)),q=100*(1-sm(.02,.75,t));return{opacity:sm(0,.12,t),translate:`0 ${(r.height*.95*s).toFixed(1)}px`,rotate:(g*s).toFixed(2)+'deg',clipPath:`polygon(-12% -45%,112% -45%,112% ${145-q*1.2}%,82% ${145-q*1.32}%,55% ${145-q*1.14}%,27% ${145-q*1.36}%,-12% ${145-q*1.18}%)`}},40),{duration:1900,delay:350+1500*(1-clamp(r.top/innerHeight)),easing:'linear',fill:'backwards'})}}
 async function shore(){scene=6;if(phone)quality=.85;measure();const P=$('#novios'),top=window.PANTALLA?.ios&&innerHeight<VH-70?PANTALLA.alto():0;padT=top/U;P.style.paddingTop=top+'px';document.body.style.minHeight=VH+top*2+'px';lw=innerWidth;try{history.scrollRestoration='manual'}catch(e){}const up=()=>{if(Math.abs(scrollY-top)>1&&scrollY<=top)scrollTo(0,top)};up();nvDraw=()=>{P.style.setProperty('--pu',U+'px');document.body.style.setProperty('--vh',VH+'px');clearL();{const e=$('#e-nov'),b=e.dataset.b||(e.dataset.b=e.dataset.box),v=b.split(',').map(Number);v[1]+=Math.round(padT);e.dataset.box=v.join(',')}etch('#e-nov',[['Nuestros invitados',36,46]]);anchored=false};
  P.style.setProperty('--shell',`url(${$('.prop').src})`);P.style.setProperty('--pu',U+'px');ground.ask();sea.ask();
  const [S,F,G]=await textures();await cap(document.fonts.load('700 30px KalamSand','Nuestros').catch(()=>{}),4000);const im={S,F,G};await ground.ready();await sea.ready();sizeSea();gl=ground.init(im);if(!gl)$('#ground').hidden=true;await nap();sea.init(im);await nap();lo=66+padT;am=34;sizeSea();nvDraw();await nap();up();base.fill(rest(0));

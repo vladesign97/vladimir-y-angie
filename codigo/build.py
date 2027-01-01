@@ -47,7 +47,7 @@ def libro(ref,head=''):
     return h
 os.makedirs('site/recuerdos',exist_ok=True);open('site/recuerdos/index.html','w').write(libro(ext('../'),icon('../')+FIRST('../')))
 V=hashlib.sha1((R('site/recuerdos/index.html')+R('site/sw.js')+R('site/index.html')+R('site/panel/index.html')+R('sw.js')).encode()).hexdigest()[:8]
-h=R('site/panel/index.html').replace('VERSIONID',V);open('site/panel/index.html','w').write(h);open('site/version.txt','w').write(V)
+h=R('site/panel/index.html').replace('VERSIONID',V);open('site/panel/index.html','w').write(h);[open(p,'w').write(x) for p,x in [(p,R(p).replace('VERSIONID',V)) for p in ('site/index.html','site/recuerdos/index.html')]];open('site/version.txt','w').write(V)
 shutil.copy('sw.js','site/panel/sw.js');open('site/panel/app.webmanifest','w').write(R('app.webmanifest').replace('ICONSIZE','180x180'));open('site/.nojekyll','w').write('')
 for f in os.listdir('site/a'):
     if f not in USED:os.remove('site/a/'+f)

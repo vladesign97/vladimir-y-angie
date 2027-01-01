@@ -43,7 +43,7 @@ const ESTADO = { 'Confirmó': 'si', 'No asistirá': 'no' }, TEXTO = { si: 'Confi
 
 /* La lista se guarda 20 segundos en memoria para responder más rápido a quien solo mira; todo lo que escribe lee siempre la hoja. */
 const memoria = () => CacheService.getScriptCache();
-const olvida = () => { try { memoria().removeAll(['filas', 'lugar', 'regalo', 'fotos', 'mesas']); } catch (x) {} };
+const olvida = () => { try { memoria().removeAll(['filas', 'lugar', 'regalo', 'fotos', 'boda', 'mesas']); } catch (x) {} };
 function recuerda(k, f) {
   try { const v = memoria().get(k); if (v) return JSON.parse(v); } catch (x) {}
   const v = f();
@@ -165,7 +165,7 @@ function conTurno(f) {
 const busca = id => filas().find(g => g.id === String(id));
 
 /** Lo único que puede leer un invitado: su propia invitación y el lugar. */
-const suya = (g, previa) => ({ name: g.name, seats: g.seats, status: g.status, count: g.count, v: g.rt, lugar: lugar(), regalo: g.status === 'si' || previa ? regalo() : null, mesa: g.status === 'si' && typeof susMesas === 'function' ? susMesas(g.id) : [], fotos: typeof cuantasFotos === 'function' ? cuantasFotos() : 0 });
+const suya = (g, previa) => ({ name: g.name, seats: g.seats, status: g.status, count: g.count, v: g.rt, lugar: lugar(), regalo: g.status === 'si' || previa ? regalo() : null, mesa: g.status === 'si' && typeof susMesas === 'function' ? susMesas(g.id) : [], fotos: typeof cuantasFotos === 'function' ? cuantasFotos() : 0, boda: typeof cuantasBoda === 'function' ? cuantasBoda() : 0 });
 function ver(d) {
   const g = recuerda('filas', filas).find(g => g.id === String(d.id)) || busca(d.id);
   return g ? abre(g, d) : { gone: true };

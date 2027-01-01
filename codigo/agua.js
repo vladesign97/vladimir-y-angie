@@ -18,7 +18,9 @@ window.PANTALLA=(()=>{const d=document.documentElement,n=navigator,ios=/iPhone/.
  /* solo cuenta como escribir si el campo admite texto: en el libro la carta es un campo de solo lectura, y al tocarla la página se quedaba corrida hacia arriba */
  const teclea=()=>{const a=document.activeElement;return/^(TEXTAREA|INPUT)$/.test(a?.tagName||'')&&!a.readOnly};
  const pin=()=>{if(o.on&&!teclea()&&Math.abs(scrollY-o.top)>.5)scrollTo(0,o.top)};
- const fit=o.fit=()=>{if(o.w&&teclea()||o.w&&(window.visualViewport?.scale||1)>1.02)return;const W=innerWidth,H=innerHeight;let on=ios&&ver>=26&&W<H,S=H,ti=0,h=H,top=0;if(on){S=small();on=S<long-(n.standalone?70:0)&&S>long*.6}if(on)ti=tops[long]??59;else S=H;
+ /* la vista previa se abre dentro de la aplicación de los novios, a pantalla completa de verdad: no hay barras que esquivar, solo la hora */
+ const marco=(()=>{try{return 'PANEL'!='1'&&parent!==window&&!!parent.TAPADA}catch(e){return false}})();if(marco){d.classList.add('marco');d.style.setProperty('--hora',(tops[long]??59)+'px')}
+ const fit=o.fit=()=>{if(o.w&&teclea()||o.w&&(window.visualViewport?.scale||1)>1.02)return;const W=innerWidth,H=innerHeight;let on=ios&&ver>=26&&W<H&&!marco,S=H,ti=0,h=H,top=0;if(on){S=small();on=S<long-(n.standalone?70:0)&&S>long*.6}if(on){ti=tops[long]??59;/* dentro de otra aplicación (WhatsApp, el panel) hay también una barra arriba que no deja ver lo de abajo: ahí la hora no se aprovecha */if(long-S-ti>110)ti=0}else S=H;
   const u=W<H*.75?Math.min(W/390,(S+ti)/730):Math.min(W/390,H/780);if(on){h=long+120;top=Math.round(h/2-(S-ti)/2+5*u)}Object.assign(o,{on,w:W,h,u,top,bot:top+S});
   d.classList.toggle('full',on);d.style.setProperty('--u',u+'px');d.style.setProperty('--fh',h+'px');d.style.setProperty('--oy',top+'px');pin()};
  if('PANEL'!='1'){fit();for(const e of ['resize','pageshow','scroll','orientationchange','visibilitychange'])(e=='visibilitychange'?document:window).addEventListener(e,()=>o.own?pin():fit());/* si el teléfono dejó la página corrida al soltar el dedo, vuelve a su sitio */for(const e of ['touchend','touchcancel'])addEventListener(e,()=>setTimeout(pin,320),{passive:true})}

@@ -1,7 +1,7 @@
 /* panel de los novios: la misma playa, con el mar arriba y hojas de papel sobre la arena */
 body.nv{position:relative;overflow:hidden;overflow:clip;overscroll-behavior:auto;height:auto;min-height:100%;background:none;font-size:18px;line-height:1.4;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default;touch-action:pan-x pan-y}
 html:has(body.nv){overflow:auto;height:auto}
-body.nv>:not(#novios,#beach,#ground,#sea,#fx,#agua){display:none!important}/* nada queda fijo contra los bordes: así Safari deja ver la playa detrás de la hora y de su barra */
+body.nv>:not(#novios,#beach,#ground,#sea,#fx,#agua,#previa){display:none!important}/* nada queda fijo contra los bordes: así Safari deja ver la playa detrás de la hora y de su barra */
 body.nv :is(#ground,#sea,#fx){position:absolute;inset:0 auto auto 0}body.nv #beach{position:absolute;height:100%}body.nv #agua{position:absolute;height:var(--ah,100lvh)}body.nv #sea{z-index:0;height:var(--vh,100vh)}body.nv #fx{height:var(--vh,100vh)}body.nv.tide #sea{z-index:5}
 #novios{position:relative;z-index:1;max-width:640px;margin:0 auto;padding:0 10px 110px;--soft:#3c617c;--line:rgba(20,93,147,.28)}
 #novios header{position:relative;height:calc(var(--pu,1px)*200);}#novios header .etch{left:50%!important;top:auto!important;bottom:calc(var(--pu,1px)*6);transform:translateX(-50%)}
@@ -31,7 +31,7 @@ body.nv :is(#ground,#sea,#fx){position:absolute;inset:0 auto auto 0}body.nv #bea
 #n-cta{position:fixed;z-index:3;left:50%;width:max-content;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));display:flex;justify-content:center;pointer-events:none;transition:translate .32s cubic-bezier(.3,.1,.2,1),opacity .28s}#n-cta.lee{translate:0 calc(100% + 40px + env(safe-area-inset-bottom));opacity:0;transition-timing-function:cubic-bezier(.5,0,.8,.5)}#n-cta.lee:focus-within{translate:0;opacity:1}#n-cta .b{pointer-events:auto;filter:drop-shadow(0 4px 8px rgba(40,50,60,.35))}
 #n-cta .b:after{content:"";position:absolute;z-index:-2;inset:3px 4px;border-radius:40px;background:#bfe3fa}
 /* filtros y lista */
-#novios .tabs{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;margin:0 -6px 12px}#novios .tabs button{padding:4px 6px 8px;font-size:18px;line-height:1.15;color:var(--soft);border-bottom:3px solid transparent}#novios .tabs b{display:block;font-weight:400;font-size:24px;line-height:1.1;color:#145d93}#novios .tabs span{display:block}#novios .tabs [aria-pressed=true]{color:var(--ink);border-color:#3f93cb}
+
 #n-q{border-radius:30px!important;padding-left:18px!important;-webkit-appearance:none;appearance:none}#n-empty{padding:22px 0 8px}#n-net{margin-top:14px;font-size:17.5px;text-align:center}
 #novios .g{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line)}#novios .o{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:12px 0;text-align:left;border-radius:8px}#novios .g .c{flex:none;font-size:19px;min-height:52px;padding:4px 4px}
 #novios .shell{flex:none;width:46px;height:46px;display:grid;place-items:center;font-style:normal;font-size:21px;line-height:1;color:#083552;background:var(--shell) center/100% no-repeat;filter:drop-shadow(1px 2px 1.500px rgba(60,44,26,.4));text-shadow:0 0 4px #fff,0 0 4px #fff,0 0 8px #fff}
@@ -59,3 +59,5 @@ body.nv :is(#ground,#sea,#fx){position:absolute;inset:0 auto auto 0}body.nv #bea
 #n-vidc{margin-top:16px;padding-top:14px;border-top:1px solid rgba(15,74,114,.22);display:grid;gap:10px}#n-vidc input{width:100%;min-height:46px;font-size:17.5px}#n-vidc .b{justify-self:start}.f9.vd9:before{content:'';position:absolute;left:50%;top:calc(50% - 22px);translate:-40% -50%;border-left:20px solid #fff;border-top:12px solid transparent;border-bottom:12px solid transparent;filter:drop-shadow(0 1px 4px rgba(0,0,0,.6))}
 /* en qué teléfonos vale el enlace */
 #n-dlg .tels{text-align:center}#n-dlg .tels .row{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 18px;margin-top:4px}#n-dlg .tels [hidden]{display:none}
+/* vista previa dentro de la aplicación */
+#previa{position:fixed;inset:0;height:100vh;height:100lvh;z-index:90;background:#8fc3e8}#previa iframe{position:absolute;inset:0;width:100%;height:100%;border:0}#previa button{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 6px);transform:translateX(-50%);min-height:42px;padding:0 16px;border:0;border-radius:21px;background:rgba(255,255,255,.82);color:#123e63;font:inherit;font-size:16px;white-space:nowrap}

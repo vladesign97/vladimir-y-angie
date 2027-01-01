@@ -33,6 +33,11 @@ function leerMesas() {
   });
   return { M: M, v: versionMesas() };
 }
+/** Lo único que un invitado sabe de las mesas: el número de la suya (dos, si la familia quedó repartida). Nunca quién más se sienta ahí. */
+function susMesas(id) {
+  const M = recuerda('mesas', leerMesas).M;
+  return M.map((m, i) => m.g.some(g => g.id === id) ? i + 1 : 0).filter(Boolean);
+}
 /** Gana quien guardó primero: si la otra persona guardó mientras tanto, no se pisa y se devuelve lo suyo. */
 function guardarMesas(d) {
   if (!Array.isArray(d.M) || d.M.length > MAX_MESAS) return { error: 'datos' };

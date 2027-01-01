@@ -6,7 +6,7 @@ chars=''.join(chr(c) for c in range(32,127))+'áéíóúñÁÉÍÓÚÑüÜ¡¿�
 FONTS=(('Ephesis-Regular','Ephesis',400),('Bellefair','Bellefair',400),('Kalam700','KalamSand',700))
 for f,_,_ in FONTS:subprocess.run(['python3','-m','fontTools.subset',f'fonts/{f}.ttf',f'--text={chars}','--flavor=woff2',"--layout-features=*",f'--output-file=fonts/{f}.woff2'],check=True)
 IMG=dict(SAND='sand',SHELL='shell',STAR='star',GLASS='glass',BACK='env-back',FRONT='env-front',FLAPIN='flap-in',FLAP='flap',SEAL='seal',SEALT='seal-t',SEALB='seal-b',ENVSH='env-sh',BOTV='botella-vacia',BOTL='botella')
-URL=dict(LETTER='card-l',PLACE='card-p',PAPER='paper',RSVP='card-r',HUMEDAD='humedad',GLASSW='glass-w',GLASSS='glass-s',GLASSR='glass-s2',FOTO='card-f',SAND='sand')
+URL=dict(LETTER='card-l',PLACE='card-p',RSVP='card-r',HUMEDAD='humedad',GLASSW='glass-w',GLASSS='glass-s',GLASSR='glass-s2',FOTO='card-f',SAND='sand')
 # las fotos del pase van en fotos/ (se ordenan por nombre). Mientras no estén, el sitio usa la única que hay
 import glob
 FOTOS=sorted(glob.glob('fotos/*.webp'))

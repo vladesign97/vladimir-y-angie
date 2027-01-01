@@ -74,18 +74,10 @@ $('#m1').onsubmit=async e=>{e.preventDefault();if(lanzando||busy||!G)return;cons
  sobreId=null;YA7.pon();if(scene==7)zarpar()};
 $('#dejar').onclick=$('#dejar7').onclick=()=>irBotella('escribir');
 
-/* ---- avisos: notificación donde el teléfono la permite; en iPhone, el calendario, que suena siempre ---- */
-const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1,PUEDE=!INAPP&&!IOS&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+/* ---- avisos: solo para quien ya los activó en una versión anterior ---- */
 const REC=()=>{try{return !!G&&localStorage.getItem('va-rec')==G.hash}catch(e){return false}};
 /* lo que el aviso necesita saber para hablarle a esta familia se queda en este dispositivo */
 async function recuerdo(){if(!G||!REC())return;try{await(await caches.open('va-invitado')).put('yo',new Response(JSON.stringify({h:G.hash,m:plural,d:done})))}catch(e){}}
-function calendario(k){if(window.MOCKAPI)return decir('Aquí se abre el calendario del teléfono. Funciona al publicar.',4200);const T=k=='plazo'?['Responder a la boda de Vladimir y Angie','20270205T160000Z/20270205T163000Z','La lista cierra el 6 de febrero.']:['Boda de Vladimir y Angie','20270313T223000Z/20270314T040000Z','La ceremonia empieza a las 4:30 de la tarde.'];
- if(/Android/.test(navigator.userAgent))location.href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(T[0])+'&dates='+T[1]+'&details='+encodeURIComponent(T[2]+' '+PUB()+'?aviso');else location.href=k=='plazo'?'recordar.ics':'boda.ics'}
-async function avisame(b,k){if(!G||b.disabled)return;if(VER)return decir('En la vista previa no se guardan avisos.');if(!PUEDE||REC()||Notification.permission=='denied')return calendario(k);b.disabled=true;
- try{const p=Notification.requestPermission();if(window.MOCKAPI&&!window.PRUEBAREC){decir('Aquí se activa la notificación. Funciona al publicar.',4200);return}if(await p!='granted'){decir('Sin notificaciones. Se guarda en el calendario.');return calendario(k)}
-  const {pub}=await api({a:'clave'}),raw=Uint8Array.from(atob(pub.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt());await navigator.serviceWorker.register('sw.js');const reg=await cap(navigator.serviceWorker.ready,9000,()=>{throw Error('sw')});
-  const s=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:raw});await api({a:'rec',id:G.hash,s:s.endpoint},20000);try{localStorage.setItem('va-rec',G.hash)}catch(e){}await recuerdo();decir(k=='plazo'?'Listo: les recordamos antes de la fecha límite.':'Listo: el 13 de marzo llega el aviso.',4200)}
- catch(e){console.warn(e);decir('El aviso no se activó. Queda la opción del calendario.');calendario(k)}finally{b.disabled=false}}
 
 /* ---- recuerdos: las fotos que los novios suben a su panel después de la boda ----
    No viven en la página, que es pública: las entrega la hoja una por una, solo a un enlace vigente y solo cuando ellos las muestran */

@@ -92,7 +92,7 @@ async function panel(){document.body.classList.add('nv');$('#novios').hidden=fal
  function edit(id,ready){const g=rows.get(id);if(!g)return;S={id,ready,name:g.name,seats:g.seats,status:g.status,count:g.count||g.seats,touched:false,k:JSON.stringify(g)};form();show()}
  function form(){const g=S.id&&rows.get(S.id),f=el('form'),top=el('div','head'),h=el('h2','',!g?'Nueva invitación':S.ready?'Enlace listo':g.name),x=btn('x','Cerrar',()=>shut());h.id='n-ttl';top.append(h,x);const h2=el('div','hold ask'),hr=el('div','row');h2.hidden=true;h2.setAttribute('role','alert');f.append(top,h2);f.noValidate=true;
   if(g){f.append(el('p','lead',S.ready?`${g.name}, ${seats(g.seats)}. Ya puedes enviarlo.`:answer(g)+when(g)));
-   const s=el('div','send'),many=g.seats>1,w=el('a','b','Enviar por WhatsApp'),v=el('a','t','Vista previa');const [wt,wl]=letter(g);w.textContent=wl;w.href='https://wa.me/?text='+encodeURIComponent(wt+'\n'+link(g));v.href=link(g).replace('#','?ver'+(g.p?'='+g.p:'')+'#');w.target=v.target='_blank';
+   const s=el('div','send'),w=el('a','b','Enviar por WhatsApp'),v=el('a','t','Vista previa');const [wt,wl]=letter(g);w.textContent=wl;w.href='https://wa.me/?text='+encodeURIComponent(wt+'\n'+link(g));v.href=link(g).replace('#','?ver'+(g.p?'='+g.p:'')+'#');w.target=v.target='_blank';
    /* en la aplicación instalada, un enlace nuevo se abre en una ventana con barras: la vista previa va encima del panel, a pantalla completa */
    if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)v.onclick=e=>{e.preventDefault();previa_(v.href)};w.rel=v.rel='noopener';s.append(w,btn('t','Copiar enlace',b=>copy(b,link(g))),v);f.append(s);
    /* el enlace vale solo en el teléfono que lo abrió primero: aquí se ve y se abre lugar para otro */

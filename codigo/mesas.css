@@ -1,5 +1,5 @@
 /* mesas: otra vista de la misma playa, con las mismas hojas de papel */
-#ms[hidden]{display:none}body.mesas #n-app,body.mesas #n-nada{display:none!important}body.mesas #novios{padding-bottom:130px}
+#ms[hidden]{display:none}body.mesas #n-app{display:none!important}body.mesas #novios{padding-bottom:130px}
 .ms-tot{display:flex;align-items:baseline;gap:12px;font-size:21px;line-height:1.15}#novios .ms-tot b{font-weight:400;font-size:60px;line-height:.9;color:#145d93}.ms-tot b[hidden]{display:none}
 .ms-bar0{position:relative;height:20px;margin:14px 0 12px;border-radius:11px 13px 10px 14px/12px 10px 13px 11px;overflow:hidden;background:url(SAND) 40% 30%/420px;box-shadow:inset 1px 3px 4px rgba(66,44,20,.6),inset -1px -1px 2px rgba(255,248,232,.8)}.ms-bar0 i{display:block;height:100%;width:0;background:linear-gradient(#8fd4fb,#4aa3d9);box-shadow:inset 0 3px 4px rgba(10,60,100,.35);transition:width .8s cubic-bezier(.25,.9,.3,1)}
 #ms .ms-g{display:flex;flex-wrap:wrap;gap:10px 6px;align-items:center;margin-top:14px}#ms .ms-g:empty{display:none}

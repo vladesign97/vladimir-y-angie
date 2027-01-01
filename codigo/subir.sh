@@ -3,7 +3,7 @@
 set -e
 cd "$(dirname "$0")"; A="$PWD"; sh mk.sh
 export GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh} -F /dev/null -o IdentitiesOnly=yes -o IdentityFile='\"$A/.llave/id\"' -o UserKnownHostsFile='\"$A/.llave/known_hosts\"' -o ConnectTimeout=20"
-G="git -c user.name=vladimiryangie -c user.email=vladimiryangie@users.noreply.github.com"
+G="git --no-pager -c user.name=vladimiryangie -c user.email=vladimiryangie@users.noreply.github.com"
 # copia temporal del repositorio, siempre fresca; se borra al terminar
 T="$TMPDIR/boda-$$"; mkdir -p "$T"; trap 'rm -rf "$T"' EXIT
 $G clone -q --depth 5 --template= git@github.com:vladimiryangie/vladimiryangie.github.io.git "$T/repo"; cd "$T/repo"

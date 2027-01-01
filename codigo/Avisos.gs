@@ -5,7 +5,7 @@
  * Opcional, para que Claude también se entere: propiedades del script CLAUDE_URL y CLAUDE_TOKEN,
  * los que da Claude al crear una tarea programada con activador API.
  */
-const SITIO = 'https://vladesign97.github.io/vladimir-y-angie/';
+const SITIO = 'https://vladimiryangie.github.io/';
 const SERVICIOS = /^https:\/\/([a-z0-9-]+\.push\.apple\.com|fcm\.googleapis\.com|[a-z0-9-]+\.notify\.windows\.com|updates\.push\.services\.mozilla\.com)\/[\x21-\x7e]{10,900}$/;
 const guardado = (k, v) => { const p = PropertiesService.getScriptProperties(); if (v === undefined) return JSON.parse(p.getProperty(k) || 'null'); p.setProperty(k, JSON.stringify(v)); return v; };
 

@@ -5,22 +5,22 @@ R=lambda p:open(p,encoding='utf-8').read()
 chars=''.join(chr(c) for c in range(32,127))+'áéíóúñÁÉÍÓÚÑüÜ¡¿−…'
 FONTS=(('Ephesis-Regular','Ephesis',400),('Bellefair','Bellefair',400),('Kalam700','KalamSand',700))
 for f,_,_ in FONTS:subprocess.run(['python3','-m','fontTools.subset',f'fonts/{f}.ttf',f'--text={chars}','--flavor=woff2',"--layout-features=*",f'--output-file=fonts/{f}.woff2'],check=True)
-IMG=dict(SAND='sand',SHELL='shell',STAR='star',GLASS='glass',BACK='env-back',FRONT='env-front',FLAPIN='flap-in',FLAP='flap',SEAL='seal',SEALT='seal-t',SEALB='seal-b',ENVSH='env-sh',BOTV='botella-vacia',BOTL='botella')
+IMG=dict(SAND='sand',SHELL='shell',STAR='star',GLASS='glass',BACK='env-back',FRONT='env-front',FLAPIN='flap-in',FLAP='flap',SEAL='seal',SEALT='seal-t',SEALB='seal-b',ENVSH='env-sh',BOTV='botella-vacia',BOTL='botella',FORRO='forro',MAREA='marea')
 URL=dict(LETTER='card-l',PLACE='card-p',PAPER='paper',RSVP='card-r',HUMEDAD='humedad',GLASSW='glass-w',GLASSS='glass-s',GLASSR='glass-s2',FOTO='card-f',SAND='sand')
 # las fotos del pase van en fotos/ (se ordenan por nombre). Mientras no estén, el sitio usa la única que hay
 import glob
 FOTOS=sorted(glob.glob('fotos/*.webp'))
 API=R('nube/api.txt').strip() if os.path.exists('nube/api.txt') else ''
-SITE='https://vladesign97.github.io/vladimir-y-angie/'
+SITE='https://vladimiryangie.github.io/'
 VOCES='const VOCES=true' in R('mensaje.js')
 MIME=dict(webp='image/webp',woff2='font/woff2',mp3='audio/mpeg')
 def page(ref,head=''):
     css=''.join(f'@font-face{{font-family:"{n}";src:url({ref(f"fonts/{f}.woff2")}) format("woff2");font-weight:{w};font-display:block}}\n' for f,n,w in FONTS)
     h=R('template.html')
-    for k,v in (('/*FONTS*/',css),('/*AGUA*/',R('agua.js')),('/*CODEC*/',R('codec.js')),('/*PANELCSS*/',R('panel.css')),('<!--PANEL-->',R('panel.part.html').strip()),('/*PANELJS*/',R('panel.js')),('/*APP*/',R('app.js')),('/*MENSAJE*/','const LIBRO=null;\n'+R('botella.js')+R('mensaje.js')),('<!--HEAD-->',head)):
+    for k,v in (('/*FONTS*/',css),('/*AGUA*/',R('agua.js')),('/*CODEC*/',R('codec.js')),('/*PANELCSS*/',R('panel.css')+R('mesas.css')),('<!--PANEL-->',R('panel.part.html').strip()),('/*PANELJS*/',R('mesas.js')+R('panel.js')),('/*APP*/',R('app.js')),('/*MENSAJE*/','const LIBRO=null;\n'+R('botella.js')+R('mensaje.js')),('<!--HEAD-->',head)):
         assert k in h,k
         h=h.replace(k,v)
-    for k,f in IMG.items():h=h.replace(f'src="{k}"',f'src="{ref(f"assets/{f}.webp")}"')
+    for k,f in IMG.items():h=h.replace(f'src="{k}"',f'src="{ref(f"assets/{f}.webp")}"').replace(f'url({k})',f'url({ref(f"assets/{f}.webp")})')
     for k,f in URL.items():h=h.replace(f'url({k})',f'url({ref(f"assets/{f}.webp")})')
     h=h.replace("'LASFOTOS'",','.join(repr(ref(p)) for p in (FOTOS or ['assets/couple.webp']))).replace('src="ESPUMA"','src="data:image/webp;base64,'+base64.b64encode(open('assets/espuma-s.webp','rb').read()).decode()+'"')
     return h.replace('SNDMAP',R('audio/efectos.json')).replace('SNDCAMA',ref('audio/cama.mp3')).replace('SNDEFECTOS',ref('audio/efectos.mp3')).replace('FOAMIMG',ref('assets/foam.webp')).replace('GRAINIMG',ref('assets/grain.webp')).replace('VOZSI',ref('assets/voz-si.mp3') if VOCES else '').replace('VOZNO',ref('assets/voz-no.mp3') if VOCES else '').replace('VOZDIA',ref('assets/voz-dia.mp3') if VOCES else '').replace('BOTLUZ',ref('assets/bot-luz.webp')).replace('BOTCIELO',ref('assets/bot-cielo.webp')).replace('CARDIMG',ref('assets/card-r.webp')).replace('TUNEURL',ref('audio/uno-tres-tres.mp3')).replace('APIURL',API)
@@ -82,7 +82,7 @@ for n,(x,nm,s) in FAM.items():
     open(f'previa/{f}.html','w').write(HORA(demo(W,'sin-enlace.html',x)));open(f"revision/{'familia' if f=='index' else f}.html",'w').write(HORA(demo(t,'sin-enlace.html',x)))
 # etapas y horas que todavía no llegan, para poder verlas hoy: la víspera, el día, después de la boda, el atardecer y la noche
 X,NM,ST=FAM['']
-for f,(cuando,hora,st) in {'noche':('Date.now()',21,'pendiente'),'atardecer':('Date.now()',17.6,'pendiente'),'dia-boda':('Date.UTC(2027,2,13,16,12)',10.2,'si'),'cuenta-final':('Date.UTC(2027,2,13,22,29,20)',16.5,'si'),'aviso-plazo':('Date.UTC(2027,1,5,16)',10,'pendiente'),'aviso-hora':('Date.UTC(2027,2,13,22,31)',16.5,'si'),'despues':('Date.UTC(2027,3,2,17)',11,'si')}.items():
+for f,(cuando,hora,st) in {'noche':('Date.now()',21,'pendiente'),'atardecer':('Date.now()',17.6,'pendiente'),'faltan-45':('Date.UTC(2027,0,27,18)',12,'pendiente'),'faltan-20':('Date.UTC(2027,1,21,18)',12,'pendiente'),'faltan-7':('Date.UTC(2027,2,6,18)',12,'si'),'dia-boda':('Date.UTC(2027,2,13,16,12)',10.2,'si'),'cuenta-final':('Date.UTC(2027,2,13,22,29,20)',16.5,'si'),'aviso-plazo':('Date.UTC(2027,1,5,16)',10,'pendiente'),'aviso-hora':('Date.UTC(2027,2,13,22,31)',16.5,'si'),'despues':('Date.UTC(2027,3,2,17)',11,'si')}.items():
     for base,out in ((W,'previa'),(t,'revision')):
         h=demo(base,'sin-enlace.html',X).replace('<script data-v>',f"<script data-v>window.PRUEBA={{ahora:{cuando},hora:{hora},aviso:{str(f[:5]=='aviso').lower()}}};",1)
         h=h.replace("'use strict';"+MOCK+SEED+KEEP('sin-enlace.html'),"'use strict';"+MOCK+SEED+LUG('sin-enlace.html')+(f"MDB.get({X!r}).status='si';MDB.get({X!r}).count=4;MDB.get({X!r}).rt=1;" if st=='si' else ''),1)

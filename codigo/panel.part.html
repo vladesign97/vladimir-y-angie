@@ -7,17 +7,24 @@
 <section class="paper" id="n-sumup"><p id="n-total"></p><div id="n-bar" aria-hidden="true"><i class="si"></i><i class="no"></i></div><p class="n" id="n-left"></p></section>
 <div id="n-cta"><button class="b" id="n-add">Nueva invitación</button></div>
 </div>
+<section class="paper" id="n-mes"><h3>Mesas</h3><p class="n" id="n-mest">Decidan quién se sienta con quién, en mesas de 10.</p><button class="b" id="n-mesb">Organizar mesas</button></section>
+<section class="paper" id="n-mas" aria-label="Fotos y mensajes"><button class="ms-o" id="n-fotab" hidden><i class="ic"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 8h24v17H4z"/><path d="m5 23 7-8 5 5 4-4 6 7"/><circle cx="21.500" cy="12.500" r="2"/></svg></i><span class="who"><strong>Fotos y videos</strong><span class="st" id="n-fots"></span></span><em class="ir"></em></button><button class="ms-o" id="n-libab" hidden><i class="ic"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M13 3h6v6c0 3 4 4 4 9v11H9V18c0-5 4-6 4-9z"/><path d="M12 19h8M12 23h6"/></svg></i><span class="who"><strong>Mensajes en la botella</strong><span class="st" id="n-libs0"></span></span><em class="ir"></em></button></section>
 <section class="paper" id="n-guests"><h2 class="sr">Lista de invitados</h2>
 <div class="tabs" id="n-tabs" role="group" aria-label="Filtrar por respuesta"></div>
 <input type="search" id="n-q" placeholder="Buscar por nombre" aria-label="Buscar por nombre" autocomplete="off">
 <p class="n" id="n-empty"></p><div id="n-list"></div><p class="n" id="n-net" role="status"></p></section>
 <section class="paper" id="n-rec" hidden><h3>Recordatorios</h3><p class="n" id="n-rect"></p><button class="b" id="n-recb" hidden></button></section>
-<section class="paper" id="n-lib" hidden><h3>Mensajes en la botella</h3><p class="n" id="n-libt"></p><div id="n-libl"></div></section>
-<section class="paper" id="n-book" hidden><h3>Libro de mensajes</h3><p class="n">Todos los mensajes en una página, cada uno en su botella. Quien tenga el enlace puede leerlo.</p><dl id="n-bookd"></dl><a class="b" id="n-libv" target="_blank" rel="noopener">Abrir el libro</a><div><button class="t" id="n-libs" hidden>Compartir</button> <button class="t" id="n-libc">Copiar enlace</button></div></section>
+
+
+
 <section class="paper" id="n-pub"><h3>Invitación para compartir</h3><p class="n">Cualquiera puede verla. No muestra el lugar ni permite confirmar.</p><button class="t" id="n-pubs" hidden>Compartir</button> <button class="t" id="n-pubc">Copiar enlace</button> <a class="t" id="n-pubv" target="_blank" rel="noopener">Verla</a></section>
 <section class="paper" id="n-bell" hidden><h3>Avisos en este dispositivo</h3><p class="n" id="n-bellt"></p><button class="b" id="n-bellb">Activar avisos</button> <button class="t" id="n-bellp" hidden>Enviar una prueba</button></section>
 <section class="paper" id="n-priv"><p>Este panel es solo para Vladimir y Angie. Quien tenga su enlace puede ver y cambiar la lista.</p><button class="t" id="n-send" hidden>Compartir con mi pareja</button> <button class="t" id="n-share">Copiar enlace del panel</button></section>
 </div>
 <p id="n-toast" role="status"></p>
-<section class="paper" id="n-dlg" aria-labelledby="n-ttl" hidden></section>
+<section id="ms" hidden></section>
+<div class="ms-v" id="n-fot" hidden><div class="ms-h alta" role="dialog" aria-modal="true" aria-labelledby="n-foth" tabindex="-1"><h3 id="n-foth">Fotos y videos</h3><p class="n" id="n-fott" role="status"></p><div class="ms-li"><div id="n-fotl"></div><div class="ms-r"><label class="b" id="n-fotb">Subir fotos<input type="file" id="n-foti" accept="image/*" multiple></label></div><div id="n-vidc"><label for="n-vidu">O pega el enlace de un video</label><input id="n-vidu" type="url" inputmode="url" autocomplete="off" placeholder="YouTube o Google Drive"><button class="b" id="n-vid">Agregar video</button><p class="n">En YouTube, súbanlo como «No listado». En Drive, compártanlo con «Cualquier persona con el enlace».</p></div></div><div class="ms-r"><button class="b" id="n-fotm" hidden></button><button class="t cv">Cerrar</button></div></div></div>
+<div class="ms-v" id="n-lib" hidden><div class="ms-h alta" role="dialog" aria-modal="true" aria-labelledby="n-libh" tabindex="-1"><h3 id="n-libh">Mensajes en la botella</h3><p class="n" id="n-libt"></p><div class="ms-li"><div id="n-libl"></div><dl id="n-bookd"></dl></div><div class="ms-r"><a class="b" id="n-libv" target="_blank" rel="noopener">Abrir el libro</a><button class="t" id="n-libs" hidden>Compartir</button><button class="t" id="n-libc">Copiar enlace</button><button class="t cv">Cerrar</button></div></div></div>
+<div class="ms-v" id="n-dlg" hidden><div class="ms-h" role="dialog" aria-modal="true" aria-labelledby="n-ttl" tabindex="-1"></div></div>
+
 </div>

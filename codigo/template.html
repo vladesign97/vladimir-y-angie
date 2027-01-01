@@ -54,7 +54,7 @@ button,a{font:inherit;color:inherit;text-decoration:none;background:none;border:
 .btn:active:before{filter:brightness(.93) saturate(1.1)}
 .btn:active:after,.foot.show .btn:after{background-position:-30% 0;transition:background-position .9s ease-out}
 .foot.show .btn:after{transition-delay:.5s}
-.link{font-size:calc(var(--u)*18.5);min-height:calc(var(--u)*44);padding:0 calc(var(--u)*10);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.28em;text-decoration-color:rgba(15,74,114,.5)}
+.link{font-size:calc(var(--u)*21);min-height:calc(var(--u)*50);padding:0 calc(var(--u)*11);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.28em;text-decoration-color:rgba(15,74,114,.5)}
 .foot{position:absolute;left:0;right:0;top:calc(var(--u)*690);text-align:center;opacity:0;visibility:hidden;transition:opacity .6s,visibility .6s}
 .foot.show{opacity:1;visibility:visible}.foot.ya{transition:none}.brota .foot :is(.btn,.link):not(.sal){opacity:0}.brota .foot .sal{animation:asoma 1.15s cubic-bezier(.18,.72,.26,1) backwards}@keyframes asoma{from{opacity:0;translate:0 20px}45%{opacity:1}to{translate:0 0}}
 .foot>div:not([hidden]):not(.pair):not(#f5b){display:flex;justify-content:center;gap:calc(var(--u)*6)}.foot .link{color:#3a2a18;text-decoration-color:rgba(58,42,24,.5)}
@@ -65,6 +65,7 @@ button,a{font:inherit;color:inherit;text-decoration:none;background:none;border:
 .fall{pointer-events:none;z-index:2}
 .env>img,.slot,.flap,.flap>img,.flap .dim{position:absolute;left:0;top:0;width:100%;height:100%}
 .env>.sh{left:calc(var(--u)*-20.2);top:calc(var(--u)*-20.2);width:calc(var(--u)*388.5);height:calc(var(--u)*312.5)}
+.env>.sh{-webkit-mask-image:linear-gradient(#000 calc(100% - var(--u)*52),transparent calc(100% - var(--u)*30));mask-image:linear-gradient(#000 calc(100% - var(--u)*52),transparent calc(100% - var(--u)*30))}
 .env>.sh{transform:translate(calc(var(--u)*4*(var(--s1) - .677)),calc(var(--u)*4*(var(--s2) - 1)))}.env>.sh.far{transform:translate(calc(var(--u)*11*var(--s1)),calc(var(--u)*11*var(--s2))) scale(1.02);opacity:.45}
 .slot{z-index:2;top:calc(var(--u)*-900)!important;height:calc(var(--u)*1162)!important;left:calc(var(--u)*-60)!important;width:calc(var(--u)*468)!important;overflow:hidden}
 .slot .letter{left:50%;top:calc(var(--u)*922);margin-left:calc(var(--u)*-185.5);transform:scale(.92);transform-origin:50% 0;will-change:transform}
@@ -85,6 +86,10 @@ button,a{font:inherit;color:inherit;text-decoration:none;background:none;border:
 .whole{z-index:6;transition:transform .18s cubic-bezier(.3,0,.2,1)}
 .env.press .whole{transform:scale(.955)}
 .curl{position:absolute;z-index:4;left:calc(var(--u)*-60);top:calc(var(--u)*-200);width:calc(var(--u)*468);height:calc(var(--u)*490);opacity:.001;pointer-events:none;will-change:transform}
+/* el forro del sobre es la orilla: la misma marea sigue por dentro. Todo lo mueve el navegador por su cuenta, sin quitarle tiempo a la arena */
+.forro{position:absolute;z-index:1;left:0;top:calc(var(--u)*-253);width:100%;height:calc(var(--u)*272);opacity:0;visibility:hidden;overflow:hidden;pointer-events:none;-webkit-clip-path:polygon(44.4% 42.4%,55.7% 42.4%,57.2% 43.4%,95.4% 94.9%,4.6% 94.9%,43% 43.4%);clip-path:polygon(44.4% 42.4%,55.7% 42.4%,57.2% 43.4%,95.4% 94.9%,4.6% 94.9%,43% 43.4%)}
+.forro i{position:absolute;left:-14%;width:128%;top:40%;height:58%;background:url(FORRO) center/100% 100%;will-change:transform}
+.forro .ol{height:74%;top:18%;background-image:url(MAREA)}
 .luz{position:absolute;inset:0;z-index:5;overflow:hidden;pointer-events:none;transition:opacity .25s}
 .luz i{position:absolute;inset:-45% -30%;background:radial-gradient(closest-side at 34% 30%,rgba(255,255,255,.30),rgba(255,255,255,0))}.env.off .luz{opacity:0}
 .brillo{position:absolute;inset:0;overflow:hidden;pointer-events:none}
@@ -92,7 +97,7 @@ button,a{font:inherit;color:inherit;text-decoration:none;background:none;border:
 @keyframes brillo{0%{transform:translateX(-70%)}24%,100%{transform:translateX(70%)}}
 .palma{position:absolute;width:calc(var(--u)*470);height:calc(var(--u)*620);opacity:.17;pointer-events:none;transform-origin:96% 0;animation:palma 11s ease-in-out infinite alternate;will-change:transform;transition:opacity 1.3s}
 #rayos{position:fixed;inset:0;z-index:21;overflow:hidden;pointer-events:none;transition:opacity 1.4s}#rayos .rayo{position:absolute;left:-14%;top:-10%;width:max(135%,86vh);height:125%;transform-origin:-6% -8%;animation:rayo0 19s ease-in-out infinite alternate;will-change:transform,opacity}#rayos .r1{animation:rayo1 27s ease-in-out infinite alternate}
-#rayos .rayo,.palma{visibility:visible;transition:visibility 0s}.ola #rayos{opacity:0!important;visibility:hidden;transition:opacity .7s,visibility 0s .7s}.ola :is(.palma,.rayo){visibility:hidden!important;transition:opacity .6s,visibility 0s .7s}.ligero .r1{display:none}@keyframes rayo0{0%{transform:rotate(-3.2deg);opacity:.55}40%{opacity:1}70%{opacity:.7}100%{transform:rotate(3deg);opacity:.95}}@keyframes rayo1{0%{transform:rotate(3.6deg);opacity:.9}35%{opacity:.4}100%{transform:rotate(-3.4deg);opacity:1}}
+#rayos .rayo,.palma{visibility:visible;transition:visibility 0s}/* la luz no se apaga con la ola: al tocar un botón los rayos y la palma desaparecían y la tarjeta cambiaba de tono */.ligero .r1{display:none}@keyframes rayo0{0%{transform:rotate(-3.2deg);opacity:.55}40%{opacity:1}70%{opacity:.7}100%{transform:rotate(3deg);opacity:.95}}@keyframes rayo1{0%{transform:rotate(3.6deg);opacity:.9}35%{opacity:.4}100%{transform:rotate(-3.4deg);opacity:1}}
 @keyframes palma{0%{transform:rotate(-1.6deg)}35%{transform:rotate(1.3deg) translateX(-1%)}60%{transform:rotate(.2deg)}100%{transform:rotate(2.6deg) translateX(-2%)}}
 @media (prefers-reduced-motion:reduce){.brillo i{animation:none}}
 
@@ -110,7 +115,7 @@ button,a{font:inherit;color:inherit;text-decoration:none;background:none;border:
 .voz .st,.voz.on .pl{display:none}.voz.on .st{display:inline}
 #carta{height:calc(var(--u)*440)}#carta .pane{justify-content:space-between}
 #m-t{width:100%;flex:1;min-height:0;resize:none;border:0;border-radius:0;outline:0;padding:0 calc(var(--u)*4);font:inherit;font-size:max(16px,calc(var(--u)*20.5));line-height:calc(var(--u)*29);color:#083552;background:repeating-linear-gradient(transparent 0 calc(var(--u)*28),rgba(20,93,147,.24) calc(var(--u)*28) calc(var(--u)*29)) local;user-select:text;-webkit-user-select:text;touch-action:pan-y;overscroll-behavior:contain}
-#m-t::placeholder{color:#4a7c9f;opacity:1}#m-t:focus{background-color:rgba(255,255,255,.34)}
+#m-t::placeholder{color:#4a7c9f;opacity:1}
 .firma{display:flex;align-items:baseline;width:100%;gap:calc(var(--u)*8);margin:calc(var(--u)*8) 0 calc(var(--u)*14)}.firma span{flex:none;font-size:calc(var(--u)*18)}
 #m-f{flex:1;min-width:0;border:0;border-bottom:1px solid rgba(20,93,147,.4);border-radius:0;outline:0;padding:0;height:calc(var(--u)*36);background:none;font:400 max(16px,calc(var(--u)*25)) Ephesis,cursive;color:#145d93;user-select:text;-webkit-user-select:text}#m-f:focus{border-bottom-color:#145d93}
 #m-no{font-size:calc(var(--u)*17);line-height:1.15;color:#8a2f1d;margin-bottom:calc(var(--u)*12)}#m-no:empty{display:none}
@@ -146,6 +151,8 @@ button,a{font:inherit;color:inherit;text-decoration:none;background:none;border:
 .photo i:after{content:"";position:absolute;z-index:2;inset:-20% -80%;background:linear-gradient(112deg,rgba(255,255,255,0) 40%,rgba(255,255,255,.20) 48%,rgba(255,255,255,.05) 54%,rgba(255,255,255,0) 60%);transform:translateX(calc(-34% + var(--g,0)*30%))}
 .photo p{position:absolute;left:calc(var(--u)*17);right:calc(var(--u)*17);top:calc(var(--u)*384);bottom:calc(var(--u)*2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*7);text-align:center;font:400 calc(var(--u)*21)/1.1 Bellefair,serif;color:#0f4a72}
 .photo .way{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*7)}
+#album .ver9,#album iframe{pointer-events:auto;z-index:3}#album .ver9{position:absolute;inset:0;margin:auto;width:calc(var(--u)*74);height:calc(var(--u)*74);border:0;border-radius:50%;background:rgba(246,240,228,.92);box-shadow:0 calc(var(--u)*2) calc(var(--u)*9) rgba(20,40,60,.38)}#album .ver9:after{content:'';position:absolute;left:54%;top:50%;translate:-50% -50%;border-left:calc(var(--u)*22) solid #0f4a72;border-top:calc(var(--u)*13) solid transparent;border-bottom:calc(var(--u)*13) solid transparent}#album iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#0b2233}
+.photo#album{top:calc(var(--u)*166);transform:rotate(1.1deg)}#album i{background:#efe7d8}#album i span{background-size:contain;background-repeat:no-repeat;transform:none;transition:opacity .7s ease}#album i .mini{background-size:contain}#album i .vid{background-size:auto 136%}#album .way{gap:calc(var(--u)*2)}#album b{font-size:calc(var(--u)*30);min-width:calc(var(--u)*92)}#album .link{color:#0f4a72}#album .link:disabled{opacity:.32}#al-g{display:inline-flex;align-items:center;min-height:calc(var(--u)*44)}#al-g[hidden]{display:none}#pun-t{width:calc(var(--u)*276);margin:0 auto;font-size:calc(var(--u)*21);line-height:1.26;text-wrap:balance}
 .photo b{font:400 calc(var(--u)*40)/1.1 Ephesis,cursive;color:#145d93;white-space:nowrap}
 .photo .path{width:calc(var(--u)*76);height:calc(var(--u)*42);overflow:visible}
 .photo .path g{opacity:0}.photo.walk .path g{opacity:1;transition:opacity .28s;transition-delay:calc(.5s + var(--n)*.26s)}
@@ -155,11 +162,9 @@ button,a{font:inherit;color:inherit;text-decoration:none;background:none;border:
 /* el papel sale mojado de la marea y se va secando */.moja{position:absolute;inset:0;background:url(HUMEDAD) center/100% 100%;pointer-events:none;opacity:0;animation:seca 11s ease-in-out both}@keyframes seca{0%,30%{opacity:1}100%{opacity:0}}
 #pearl{position:absolute;left:0;top:0;width:calc(var(--u)*25);filter:drop-shadow(calc(var(--u)*2*var(--s1)) calc(var(--u)*2*var(--s2)) calc(var(--u)*1.500) rgba(60,44,26,.6))}
 .place{left:calc(var(--u)*3.5);top:calc(var(--u)*440);width:calc(var(--u)*383);height:calc(var(--u)*239);background-image:url(PLACE);display:flex;flex-direction:column;justify-content:center;padding-bottom:calc(var(--u)*8)}
-.date{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;width:calc(var(--u)*290);margin:0 auto;font-size:calc(var(--u)*20);line-height:1.15}
-.date b{font-weight:400;font-size:calc(var(--u)*62);line-height:.86;color:#145d93;padding:0 calc(var(--u)*16)}
-.date span{border:solid rgba(20,93,147,.45);border-width:1px 0;padding:calc(var(--u)*7) 0 calc(var(--u)*4)}
-.where{font-size:calc(var(--u)*23.5);line-height:1.1;margin-top:calc(var(--u)*17);color:#145d93}
-#regalo{border-top:1px solid rgba(15,74,114,.28);padding-top:calc(var(--u)*12);width:calc(var(--u)*284)}#regalo p{font-size:max(14px,calc(var(--u)*17.5));line-height:1.27}#p2:has(#regalo:not([hidden])){gap:calc(var(--u)*7)!important}#p2:has(#regalo:not([hidden])) .lugar{margin-top:calc(var(--u)*8)}.fila{display:flex;justify-content:center;gap:calc(var(--u)*4)}.fila .link{font-size:max(14px,calc(var(--u)*16.5));white-space:nowrap}.datos{margin:0}.datos dt{font-size:max(12px,calc(var(--u)*14.5));opacity:.75}.datos dd{margin:0 0 calc(var(--u)*9);font-size:calc(var(--u)*22);line-height:1.15;user-select:text;-webkit-user-select:text}
+.dia{font-size:calc(var(--u)*45);line-height:1;color:#145d93}.hora{font-size:calc(var(--u)*21);line-height:1.1;margin-top:calc(var(--u)*6)}
+.where{font-size:calc(var(--u)*23.5);line-height:1.1;margin-top:calc(var(--u)*24);color:#145d93}
+.fila{display:flex;justify-content:center;gap:calc(var(--u)*4)}.fila .link{font-size:max(16px,calc(var(--u)*19.5));min-height:calc(var(--u)*50);padding:0 calc(var(--u)*8);white-space:nowrap}.datos{margin:0}.datos dt{font-size:max(14px,calc(var(--u)*16.5));opacity:.8}.datos dd{margin:0 0 calc(var(--u)*10);font-size:calc(var(--u)*24);line-height:1.15;user-select:text;-webkit-user-select:text}
 .lugar{display:inline-flex;align-items:center;gap:calc(var(--u)*8);min-height:calc(var(--u)*44);margin-top:calc(var(--u)*20)}.lugar .where{margin:0;font-size:calc(var(--u)*22);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.24em;text-decoration-color:rgba(15,74,114,.45)}.lugar svg{flex:none;width:calc(var(--u)*17)}
 .town{padding:0 calc(var(--u)*44);text-wrap:balance;font-size:max(14.5px,calc(var(--u)*17.5));line-height:1.2;color:#2a6a96;margin-top:calc(var(--u)*3)}
 .pair{display:flex;justify-content:center;gap:calc(var(--u)*12)}
@@ -167,7 +172,7 @@ button,a{font:inherit;color:inherit;text-decoration:none;background:none;border:
 .rsvp{left:calc(var(--u)*3.5);top:calc(var(--u)*174);width:calc(var(--u)*383);height:calc(var(--u)*512);background-image:url(RSVP)}
 .pane{position:absolute;inset:calc(var(--u)*58) calc(var(--u)*46) calc(var(--u)*46);display:flex;flex-direction:column;align-items:center;justify-content:space-between}
 .guest{font:400 calc(var(--u)*47)/1.05 Ephesis,cursive;color:#145d93;text-wrap:balance}
-#when{padding-top:calc(var(--u)*6)}#when .month{font-size:calc(var(--u)*20);line-height:1.1;margin-top:calc(var(--u)*3)}
+#when{padding-top:calc(var(--u)*6)}#when .cita{font-size:calc(var(--u)*23);line-height:1.3;color:#145d93}
 .guest.long{font-size:calc(var(--u)*37)}
 .pane p{line-height:1.25;text-wrap:balance}
 .shells{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(var(--u)*4);max-width:calc(var(--u)*290)}
@@ -211,6 +216,7 @@ html.full{height:var(--fh);overflow:hidden}html.full body{position:relative;inse
    <img class="front" src="FRONT" alt="">
    <p class="para" id="para" aria-hidden="true"></p>
    <div class="flap" id="flap"><img class="face" src="FLAP" alt=""><div class="dim"></div><img class="in" src="FLAPIN" alt=""><div class="half" id="sealT" style="visibility:hidden"><img src="SEALT" alt="" decoding="sync"></div></div>
+   <div class="forro" id="forro" aria-hidden="true"><i class="fo"></i><i class="ol a"></i><i class="ol b"></i></div>
    <div class="luz" hidden><i></i></div><div class="half whole" id="whole"><img src="SEAL" alt="" decoding="sync"><span class="brillo" hidden><i></i></span></div>
    <button id="seal" aria-label="Romper el sello y abrir la invitación"></button>
   </div>
@@ -231,7 +237,7 @@ html.full{height:var(--fh);overflow:hidden}html.full body{position:relative;inse
   <div class="drift"><div class="tilt"><div class="photo" id="photo"><i role="img" aria-label="Vladimir y Angie en la playa."></i><p><span>Sé parte de nuestro</span><span class="way"><b>De aquí</b><svg class="path" viewBox="0 0 84 46" aria-hidden="true"><g style="--n:0"><path transform="translate(9.0 11.0) rotate(66) scale(-0.92 .92)" fill="#2f86bd" d="M0 5.6C-1.7 5.6-2.1 3.9-1.7 2.4-1.4 1-2.3-.2-2.4-1.9-2.5-3.700-1.400-4.700 0-4.600 1.500-4.500 2.200-3.300 2-1.700 1.900-.2 1.500.8 1.600 2.300 1.700 4 1.500 5.600 0 5.600ZM-1.900-5.200a.75.75 0 1 0 .01 0M-.4-5.900a.6.6 0 1 0 .01 0M.8-5.700a.5.5 0 1 0 .01 0M1.800-5.100a.45.45 0 1 0 .01 0"/><path transform="translate(14.0 28.0) rotate(66) scale(-0.76 .76)" fill="#6db9ea" d="M0 5.6C-1.7 5.6-2.1 3.9-1.7 2.4-1.4 1-2.3-.2-2.4-1.9-2.5-3.700-1.400-4.700 0-4.600 1.500-4.500 2.200-3.300 2-1.700 1.900-.2 1.500.8 1.600 2.300 1.700 4 1.500 5.600 0 5.600ZM-1.900-5.200a.75.75 0 1 0 .01 0M-.4-5.900a.6.6 0 1 0 .01 0M.8-5.700a.5.5 0 1 0 .01 0M1.800-5.100a.45.45 0 1 0 .01 0"/></g><g style="--n:1"><path transform="translate(22.2 16.9) rotate(71) scale(0.92 .92)" fill="#2f86bd" d="M0 5.6C-1.7 5.6-2.1 3.9-1.7 2.4-1.4 1-2.3-.2-2.4-1.9-2.5-3.700-1.400-4.700 0-4.600 1.500-4.500 2.200-3.300 2-1.700 1.900-.2 1.500.8 1.600 2.300 1.700 4 1.500 5.600 0 5.600ZM-1.900-5.200a.75.75 0 1 0 .01 0M-.4-5.900a.6.6 0 1 0 .01 0M.8-5.700a.5.5 0 1 0 .01 0M1.800-5.100a.45.45 0 1 0 .01 0"/><path transform="translate(27.2 32.9) rotate(71) scale(0.76 .76)" fill="#6db9ea" d="M0 5.6C-1.7 5.6-2.1 3.9-1.7 2.4-1.4 1-2.3-.2-2.4-1.9-2.5-3.700-1.400-4.700 0-4.600 1.500-4.500 2.200-3.300 2-1.700 1.900-.2 1.500.8 1.600 2.300 1.700 4 1.500 5.600 0 5.600ZM-1.900-5.200a.75.75 0 1 0 .01 0M-.4-5.900a.6.6 0 1 0 .01 0M.8-5.700a.5.5 0 1 0 .01 0M1.800-5.100a.45.45 0 1 0 .01 0"/></g><g style="--n:2"><path transform="translate(35.4 4.3) rotate(83) scale(-0.92 .92)" fill="#2f86bd" d="M0 5.6C-1.7 5.6-2.1 3.9-1.7 2.4-1.4 1-2.3-.2-2.4-1.9-2.5-3.700-1.400-4.700 0-4.600 1.500-4.500 2.200-3.300 2-1.700 1.900-.2 1.500.8 1.600 2.300 1.700 4 1.500 5.600 0 5.600ZM-1.900-5.200a.75.75 0 1 0 .01 0M-.4-5.900a.6.6 0 1 0 .01 0M.8-5.700a.5.5 0 1 0 .01 0M1.800-5.100a.45.45 0 1 0 .01 0"/><path transform="translate(40.4 21.3) rotate(83) scale(-0.76 .76)" fill="#6db9ea" d="M0 5.6C-1.7 5.6-2.1 3.9-1.7 2.4-1.4 1-2.3-.2-2.4-1.9-2.5-3.700-1.400-4.700 0-4.600 1.500-4.500 2.200-3.300 2-1.700 1.900-.2 1.500.8 1.600 2.300 1.700 4 1.500 5.600 0 5.600ZM-1.900-5.200a.75.75 0 1 0 .01 0M-.4-5.900a.6.6 0 1 0 .01 0M.8-5.700a.5.5 0 1 0 .01 0M1.800-5.100a.45.45 0 1 0 .01 0"/></g><g style="--n:3"><path transform="translate(48.6 14.3) rotate(97) scale(0.92 .92)" fill="#2f86bd" d="M0 5.6C-1.7 5.6-2.1 3.9-1.7 2.4-1.4 1-2.3-.2-2.4-1.9-2.5-3.700-1.400-4.700 0-4.600 1.500-4.500 2.200-3.300 2-1.700 1.900-.2 1.500.8 1.600 2.300 1.700 4 1.500 5.600 0 5.600ZM-1.900-5.200a.75.75 0 1 0 .01 0M-.4-5.900a.6.6 0 1 0 .01 0M.8-5.700a.5.5 0 1 0 .01 0M1.800-5.100a.45.45 0 1 0 .01 0"/><path transform="translate(53.6 30.3) rotate(97) scale(0.76 .76)" fill="#6db9ea" d="M0 5.6C-1.7 5.6-2.1 3.9-1.7 2.4-1.4 1-2.3-.2-2.4-1.9-2.5-3.700-1.400-4.700 0-4.600 1.500-4.500 2.200-3.300 2-1.700 1.900-.2 1.500.8 1.600 2.300 1.700 4 1.500 5.600 0 5.600ZM-1.900-5.200a.75.75 0 1 0 .01 0M-.4-5.900a.6.6 0 1 0 .01 0M.8-5.700a.5.5 0 1 0 .01 0M1.800-5.100a.45.45 0 1 0 .01 0"/></g><g style="--n:4"><path transform="translate(61.8 6.9) rotate(109) scale(-0.92 .92)" fill="#2f86bd" d="M0 5.6C-1.7 5.6-2.1 3.9-1.7 2.4-1.4 1-2.3-.2-2.4-1.9-2.5-3.700-1.400-4.700 0-4.600 1.500-4.500 2.200-3.300 2-1.700 1.900-.2 1.500.8 1.600 2.300 1.700 4 1.500 5.600 0 5.600ZM-1.900-5.200a.75.75 0 1 0 .01 0M-.4-5.900a.6.6 0 1 0 .01 0M.8-5.700a.5.5 0 1 0 .01 0M1.800-5.100a.45.45 0 1 0 .01 0"/><path transform="translate(66.8 23.9) rotate(109) scale(-0.76 .76)" fill="#6db9ea" d="M0 5.6C-1.7 5.6-2.1 3.9-1.7 2.4-1.4 1-2.3-.2-2.4-1.9-2.5-3.700-1.400-4.700 0-4.600 1.500-4.500 2.200-3.300 2-1.700 1.900-.2 1.500.8 1.600 2.300 1.700 4 1.500 5.600 0 5.600ZM-1.900-5.200a.75.75 0 1 0 .01 0M-.4-5.900a.6.6 0 1 0 .01 0M.8-5.700a.5.5 0 1 0 .01 0M1.800-5.100a.45.45 0 1 0 .01 0"/></g><g style="--n:5"><path transform="translate(75.0 21.0) rotate(114) scale(0.92 .92)" fill="#2f86bd" d="M0 5.6C-1.7 5.6-2.1 3.9-1.7 2.4-1.4 1-2.3-.2-2.4-1.9-2.5-3.700-1.400-4.700 0-4.600 1.500-4.500 2.200-3.300 2-1.700 1.900-.2 1.500.8 1.600 2.300 1.700 4 1.500 5.600 0 5.600ZM-1.900-5.200a.75.75 0 1 0 .01 0M-.4-5.900a.6.6 0 1 0 .01 0M.8-5.700a.5.5 0 1 0 .01 0M1.800-5.100a.45.45 0 1 0 .01 0"/><path transform="translate(80.0 37.0) rotate(114) scale(0.76 .76)" fill="#6db9ea" d="M0 5.6C-1.7 5.6-2.1 3.9-1.7 2.4-1.4 1-2.3-.2-2.4-1.9-2.5-3.700-1.400-4.700 0-4.600 1.500-4.500 2.200-3.300 2-1.700 1.900-.2 1.500.8 1.600 2.300 1.700 4 1.500 5.600 0 5.600ZM-1.900-5.200a.75.75 0 1 0 .01 0M-.4-5.900a.6.6 0 1 0 .01 0M.8-5.700a.5.5 0 1 0 .01 0M1.800-5.100a.45.45 0 1 0 .01 0"/></g></svg><b>a allá</b></span></p></div></div></div>
   <canvas class="etch" id="e-sweep" data-box="25,668,340,92"></canvas>
   <button class="sr" id="sweep">Descubrir la foto</button>
-  <div class="foot" id="f3"><button class="btn" data-next="4">Ver fecha y lugar</button></div>
+  <div class="foot" id="f3"><button class="btn" data-next="4">Cuándo y dónde</button></div>
  </section>
 
  <section class="scene" id="s4" aria-label="Cuenta regresiva, fecha y lugar">
@@ -239,17 +245,15 @@ html.full{height:var(--fh);overflow:hidden}html.full body{position:relative;inse
   <canvas class="etch" id="e-top" data-box="110,121,170,62"></canvas>
   <canvas class="etch" id="e-d" data-box="95,162,200,112"></canvas>
   <canvas class="etch" id="e-dl" data-box="120,268,150,50"></canvas>
-  <canvas class="etch" id="e-h" data-box="31,360,110,60"></canvas>
-  <canvas class="etch" id="e-m" data-box="140,360,110,60"></canvas>
-  <canvas class="etch" id="e-s" data-box="249,360,110,60"></canvas>
-  <canvas class="etch" id="e-hl" data-box="31,408,110,40"></canvas>
-  <canvas class="etch" id="e-ml" data-box="140,408,110,40"></canvas>
-  <canvas class="etch" id="e-sl" data-box="249,408,110,40"></canvas>
+  <canvas class="etch" id="e-h" data-box="38,372,98,60"></canvas>
+  <canvas class="etch" id="e-m" data-box="134,372,124,60"></canvas>
+  <canvas class="etch" id="e-s" data-box="262,372,58,60"></canvas>
+  <canvas class="etch" id="e-sl" data-box="320,372,30,60"></canvas>
   <img id="pearl" src="SHELL" alt="">
   <p class="sr" id="live"></p>
   <div class="drift"><div class="tilt"><div class="sheet place">
-   <div class="date ink" role="text" aria-label="Sábado 13 de marzo de 2027, 4:30 de la tarde"><span>Sábado</span><b>13</b><span>4:30 p. m.</span></div>
-   <p class="ink" style="font-size:calc(var(--u)*20);line-height:1.1;margin-top:calc(var(--u)*3)" aria-hidden="true">marzo de 2027</p>
+   <p class="dia ink" role="text" aria-label="Sábado 13 de marzo de 2027, 4:30 de la tarde">13 de marzo</p>
+   <p class="hora ink" aria-hidden="true">Sábado, 4:30 p. m.</p>
    <p class="where ink"></p>
    <p class="town ink"></p>
   </div></div></div>
@@ -264,20 +268,19 @@ html.full{height:var(--fh);overflow:hidden}html.full body{position:relative;inse
     <p id="valid" class="ink"></p>
     <div class="shells" id="shells" role="group" aria-label="Lugares reservados"></div>
     <p class="count ink" id="count" aria-live="polite"></p>
-    <div><p id="fail" class="ink" role="alert" hidden>No hay señal. La respuesta quedó guardada y saldrá sola al volver la conexión.</p><button class="btn" id="yes">Confirmar asistencia</button><br><button class="link" id="no" style="margin-top:calc(var(--u)*13)">No podremos asistir</button><p id="hasta"></p><button class="link" id="luego">Recordármelo</button></div>
+    <div><p id="fail" class="ink" role="alert" hidden>Se fue la señal, pero la respuesta está a salvo: saldrá sola en cuanto vuelva.</p><button class="btn" id="yes">Confirmar asistencia</button><br><button class="link" id="no" style="margin-top:calc(var(--u)*13)">No podremos asistir</button><p id="hasta"></p></div>
    </div>
    <div class="pane" id="p2" style="justify-content:center;gap:calc(var(--u)*12)" hidden>
     <h2 class="guest ink" id="sum"></h2>
     <p class="ink" id="how" role="status" style="font-size:calc(var(--u)*23)"></p>
-    <div id="when" hidden><div class="date ink" role="text" aria-label="Sábado 13 de marzo de 2027, 4:30 de la tarde"><span>Sábado</span><b>13</b><span>4:30 p. m.</span></div><p class="ink month" aria-hidden="true">de marzo</p><a class="lugar ink" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 30" aria-hidden="true"><path d="M12 1.500C6.200 1.500 2 5.800 2 11.300 2 18.500 12 28.500 12 28.500s10-10 10-17.200C22 5.800 17.800 1.500 12 1.500z" fill="#90d5ff" stroke="currentColor" stroke-width="1.800"/><circle cx="12" cy="11.300" r="3.300" fill="currentColor"/></svg><span class="where"></span><span class="sr">, abrir en el mapa</span></a></div>
-    <div id="regalo" hidden><p class="ink" id="regalo-t"></p></div>
-   <div><button class="voz ink" id="v5" type="button" hidden><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" aria-hidden="true"><circle class="o" cx="20" cy="20" r="18"/><circle class="o" cx="20" cy="20" r="14"/><circle cx="20" cy="20" r="12.500" fill="#90d5ff" stroke="none"/><path class="pl" d="M17 14.800v10.400l8.300-5.200z" fill="currentColor" stroke="none"/><path class="st" d="M16.500 15.500h7v9h-7z" fill="currentColor" stroke="none"/></svg><span>Escuchar a Vladimir y Angie</span></button><div class="fila"><button class="link" id="trans" type="button" hidden>Por transferencia</button><button class="link" id="redo">Cambiar respuesta</button><button class="link" id="otra" data-next="1" hidden>Ver de nuevo</button></div></div>
+    <div id="when" hidden><p class="ink cita">Te esperamos el sábado<br>13 de marzo, 4:30 p. m.</p><a class="lugar ink" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 30" aria-hidden="true"><path d="M12 1.500C6.200 1.500 2 5.800 2 11.300 2 18.500 12 28.500 12 28.500s10-10 10-17.200C22 5.800 17.800 1.500 12 1.500z" fill="#90d5ff" stroke="currentColor" stroke-width="1.800"/><circle cx="12" cy="11.300" r="3.300" fill="currentColor"/></svg><span class="where"></span><span class="sr">, abrir en el mapa</span></a></div>
+   <div><button class="voz ink" id="v5" type="button" hidden><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" aria-hidden="true"><circle class="o" cx="20" cy="20" r="18"/><circle class="o" cx="20" cy="20" r="14"/><circle cx="20" cy="20" r="12.500" fill="#90d5ff" stroke="none"/><path class="pl" d="M17 14.800v10.400l8.300-5.200z" fill="currentColor" stroke="none"/><path class="st" d="M16.500 15.500h7v9h-7z" fill="currentColor" stroke="none"/></svg><span>Escuchar a Vladimir y Angie</span></button><button class="link" id="fo-l" data-next="9" hidden>Ver nuestras fotos</button><div class="fila"><button class="link" id="trans" type="button" hidden>Sobre el regalo</button><button class="link" id="redo">Cambiar respuesta</button><button class="link" id="otra" data-next="1" hidden>Ver de nuevo</button></div></div>
    </div>
-   <div class="pane" id="p3" style="justify-content:center;gap:calc(var(--u)*16)" hidden>
-    <h2 class="guest ink" style="font-size:calc(var(--u)*46)">Con cariño</h2>
-    <p class="ink" id="r-g" style="font-size:calc(var(--u)*21)"></p>
-    <dl class="ink datos"><dt>Banco</dt><dd id="r-b"></dd><dt>Cuenta</dt><dd id="r-c"></dd><dt>A nombre de</dt><dd id="r-n"></dd></dl>
-    <div><button class="btn sm" id="r-k" type="button">Copiar cuenta</button><br><button class="link" id="r-v" type="button">Volver</button></div>
+   <div class="pane" id="p3" style="justify-content:space-evenly" hidden>
+    <h2 class="sr">Con cariño</h2>
+    <p class="ink" id="r-g" style="font-size:calc(var(--u)*21);line-height:1.3"></p>
+    <dl class="ink datos" id="r-d"><dt>Banco</dt><dd id="r-b"></dd><dt>Cuenta</dt><dd id="r-c"></dd><dt>A nombre de</dt><dd id="r-n"></dd></dl>
+    <div><button class="btn" id="r-k" type="button">Copiar cuenta</button></div>
    </div>
    <div class="pane" id="p0" style="justify-content:space-evenly" hidden>
     <h2 class="guest ink" id="no-t"></h2>
@@ -285,7 +288,18 @@ html.full{height:var(--fh);overflow:hidden}html.full body{position:relative;inse
     <a class="btn" id="need" target="_blank" rel="noopener">Escribir a los novios</a>
    </div>
   </div></div></div>
-  <div class="foot" id="f5" style="top:calc(var(--u)*704)"><div id="f5a"><button class="link" data-next="4">Ver fecha y lugar</button><button class="link" data-next="1">Ver desde el inicio</button></div><div id="f5b" hidden><div class="pair"><button class="btn sm" id="dejar">Dejarles un mensaje</button><button class="btn sm" id="avisa">Avísenme el día</button></div></div><div id="f5c" hidden><button class="link" id="keep">Dejarla como estaba</button></div></div>
+  <div class="foot" id="f5" style="top:calc(var(--u)*704)"><div id="f5a"><button class="link vf" data-next="9" hidden>Ver los recuerdos</button><button class="link" data-next="4">Ver fecha y lugar</button><button class="link" data-next="1">Ver desde el inicio</button></div><div id="f5b" hidden><div class="pair"><button class="btn sm vf" data-next="9" hidden>Ver los recuerdos</button><button class="btn sm" id="dejar">Dejarles un mensaje</button><button class="btn sm" id="avisa">Avísenme el día</button></div></div><div id="f5d" hidden><button class="btn" id="r-v" type="button">Volver</button></div><div id="f5c" hidden><button class="link" id="keep">Dejarla como estaba</button></div></div>
+ </section>
+ <section class="scene" id="s8" aria-label="La hora de la ceremonia">
+  <canvas class="etch" id="e-pun" data-box="15,122,360,322"></canvas>
+  <p class="sr">La marea no espera. La ceremonia empieza a las 4:30 de la tarde, en punto.</p>
+  <div class="drift"><div class="tilt"><div class="sheet place"><p class="ink" id="pun-t"></p></div></div></div>
+  <div class="foot" id="f8"><button class="btn" id="door8" data-next="5">Confirmar asistencia</button></div>
+ </section>
+ <section class="scene" id="s9" aria-label="Recuerdos de la boda">
+  <canvas class="etch" id="e-rec" data-box="15,88,360,66"></canvas>
+  <div class="drift"><div class="tilt"><div class="photo" id="album"><i id="al-i" role="img" aria-label="Recuerdo de la boda"></i><p><span id="al-t" role="status"></span><span class="way"><button class="link" id="al-a" type="button">Anterior</button><b id="al-n"></b><button class="link" id="al-s" type="button">Siguiente</button></span></p></div></div></div>
+  <div class="foot" id="f9" style="top:calc(var(--u)*706)"><div><a class="link" id="al-g" hidden>Guardar esta foto</a><button class="link" data-next="5">Volver</button></div></div>
  </section>
  <section class="scene" id="s7" aria-label="Un mensaje en una botella">
   <canvas class="etch" id="e-bot" data-box="15,88,360,92"></canvas>

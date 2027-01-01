@@ -3,10 +3,10 @@
 set -e
 cd "$(dirname "$0")"; A="$PWD"; sh mk.sh
 export GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh} -F /dev/null -o IdentitiesOnly=yes -o IdentityFile='\"$A/.llave/id\"' -o UserKnownHostsFile='\"$A/.llave/known_hosts\"' -o ConnectTimeout=20"
-G="git -c user.name=vladesign97 -c user.email=vladesign97@users.noreply.github.com"
+G="git -c user.name=vladimiryangie -c user.email=vladimiryangie@users.noreply.github.com"
 # copia temporal del repositorio, siempre fresca; se borra al terminar
 T="$TMPDIR/boda-$$"; mkdir -p "$T"; trap 'rm -rf "$T"' EXIT
-$G clone -q --depth 5 --template= git@github.com:vladesign97/vladimir-y-angie.git "$T/repo"; cd "$T/repo"
+$G clone -q --depth 5 --template= git@github.com:vladimiryangie/vladimiryangie.github.io.git "$T/repo"; cd "$T/repo"
 rsync -a --delete --exclude .git --exclude README.md --exclude codigo "$A/site/" ./; rsync -a --delete "$A/codigo/" codigo/
 # nunca subir la llave del panel, la de GitHub ni datos de invitados
 if grep -rIlE 'BEGIN OPEN[S]SH|#[kr]=[0-9a-f]{40}|"LLAVE" *[:=] *"[0-9a-f]{20}' . --exclude-dir=.git; then echo 'ALTO: hay una llave en los archivos'; exit 1; fi

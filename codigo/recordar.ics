@@ -10,7 +10,7 @@ DTSTART:20270205T160000Z
 DTEND:20270205T163000Z
 SUMMARY:Responder a la boda de Vladimir y Angie
 DESCRIPTION:La lista cierra el 6 de febrero.
-URL:https://vladesign97.github.io/vladimir-y-angie/?aviso
+URL:https://vladimiryangie.github.io/?aviso
 BEGIN:VALARM
 ACTION:DISPLAY
 TRIGGER;VALUE=DATE-TIME:20270130T160000Z

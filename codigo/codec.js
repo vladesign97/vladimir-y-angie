@@ -12,3 +12,5 @@ function decodeInvite(h){const m=/^#?inv-([a-z0-9]+)$/i.exec(h||'');if(!m)return
  const [v,ra,rn]=pack(q,5,6);if(ra||rn>4||v.length<11)return{bad:true};const k=v[0]<<12|v[1]<<6|v[2],b=mix(v.slice(3),k);if((fnv(b)&0x3ffff)!==k||!b[0])return{bad:true};
  let s='',up=false;for(const i of b.slice(7)){const c=ABC[i];if(c==='^'){up=true;continue}s+=up?c.toUpperCase():c;up=false}
  const p=s.split('|');return{name:p[0],seats:b[0],code:codeOf(k),members:Array.from({length:b[0]},(_,i)=>p[i+1]||''),hash:'inv-'+m[1].toLowerCase()}}
+/* enlace corto: los primeros ocho signos del largo. No lleva el nombre: la hoja dice de quién es. Los largos siguen sirviendo igual */
+const cortoDe=id=>id.slice(4,12),esCorto=h=>/^#?([a-km-np-z2-9]{8})$/i.exec(h||'')?.[1].toLowerCase();

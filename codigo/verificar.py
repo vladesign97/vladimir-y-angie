@@ -2,7 +2,7 @@
 import os,hashlib,json,time,filecmp,sys
 from urllib.request import urlopen,Request
 from concurrent.futures import ThreadPoolExecutor
-REPO='vladesign97/vladimir-y-angie';WEB='https://vladesign97.github.io/vladimir-y-angie/'
+REPO='vladimiryangie/vladimiryangie.github.io';WEB='https://vladimiryangie.github.io/'
 get=lambda u:urlopen(Request(u,headers={'User-Agent':'verificar','Cache-Control':'no-cache'}),timeout=25).read()
 sha=lambda b:hashlib.sha1(b'blob %d\0'%len(b)+b).hexdigest()
 local={}

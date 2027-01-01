@@ -29,10 +29,10 @@ as_panel=lambda h:h.replace("'PANEL'!='1'",'false').replace("'PANEL'=='1'",'true
 def ext(pre):
     def ref(p):USED.add(os.path.basename(p));shutil.copy(p,'site/a/'+os.path.basename(p));return pre+'a/'+os.path.basename(p)+'?v='+hashlib.sha1(open(p,'rb').read()).hexdigest()[:8]
     return ref
-USED={'icono.png','portada.jpg'}  # ícono e imagen al compartir: si faltan, la construcción se detiene
+USED={'icono.png','portada-mar.jpg'}  # ícono e imagen al compartir: si faltan, la construcción se detiene
 for f in USED:shutil.copy('assets/'+f,'site/a/'+f)
 icon=lambda p:f'<meta name="robots" content="noindex,nofollow"><link rel="icon" href="{p}a/icono.png"><link rel="apple-touch-icon" href="{p}a/icono.png">'
-og=f'<link rel="canonical" href="{SITE}">'+''.join(f'<meta property="og:{k}" content="{v}">' for k,v in dict(title='Vladimir &amp; Angie: nos casamos',description='Una invitación que trae el mar. 13 de marzo de 2027.',image=SITE+'a/portada.jpg',type='website',url=SITE,locale='es_NI').items())+'<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">'
+og=f'<link rel="canonical" href="{SITE}">'+''.join(f'<meta property="og:{k}" content="{v}">' for k,v in dict(title='Vladimir &amp; Angie: nos casamos',description='Una invitación que trae el mar. 13 de marzo de 2027.',image=SITE+'a/portada-mar.jpg',type='website',url=SITE,locale='es_NI').items())+'<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">'
 # lo que se ve primero se pide desde la cabecera, a la vez que la página
 FIRST=lambda p:''.join(f'<link rel="preload" as="fetch" crossorigin href="{ext(p)("assets/"+f+".webp")}">' for f in ('foam','grain'))
 open('site/index.html','w').write(page(ext(''),icon('')+FIRST('')+og));PH=icon('../')+'<link rel="manifest" href="app.webmanifest"><meta name="apple-mobile-web-app-title" content="Invitados">'

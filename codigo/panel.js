@@ -34,12 +34,12 @@ async function panel(){document.body.classList.add('nv');$('#novios').hidden=fal
 
  /* el mensaje cambia solo con el momento: invitar, recordar, preguntar tras el cierre, avisar la víspera y dar las gracias */
  const letter=g=>{const m=g.seats>1,v=(a,b)=>m?a:b,W='Enviar por WhatsApp',old=g.at&&NOW()-g.at>10*864e5,left=WEDDING-NOW();
-  if(after())return[g.status=='si'?`¡Gracias por acompañarnos en nuestra boda!`:'¡Ya nos casamos! Gracias por el cariño.','Dar las gracias por WhatsApp'];
-  if(g.status=='si')return left<8*864e5?[`¡Hola! ${today()?'¡Hoy nos casamos!':'Ya casi llega el día.'} ${v('Los','Te')} esperamos ${today()?'':'el sábado 13 de marzo '}a las 4:30 de la tarde. Aquí está cómo llegar:`,'Recordar el día por WhatsApp']:[`¡Hola! Aquí está de nuevo ${v('su','tu')} invitación a nuestra boda, con la fecha y el lugar:`,W];
-  if(g.status=='no')return[`¡Hola! Aquí está ${v('su','tu')} invitación, por si ${v('cambian','cambias')} de planes:`,W];
+  if(after())return[g.status=='si'?`Gracias por vivir este día con nosotros. Aquí ${v('les','te')} guardamos los recuerdos:`:`¡Ya nos casamos! Aquí ${v('les','te')} guardamos los recuerdos, con cariño:`,'Dar las gracias por WhatsApp'];
+  if(g.status=='si')return left<8*864e5?[`¡Hola! ${today()?'¡Hoy nos casamos!':'Ya casi llega el día.'} ${v('Los','Te')} esperamos ${today()?'':'el sábado 13 de marzo '}a las 4:30 de la tarde. Aquí está cómo llegar:`,'Recordar el día por WhatsApp']:[`¡Qué alegría que ${v('vengan','vengas')}! Aquí está ${v('su','tu')} invitación, con la fecha y el lugar:`,W];
+  if(g.status=='no')return[`${v('Los','Te')} vamos a extrañar. Si algo cambia, ${v('su','tu')} lugar sigue aquí:`,W];
   if((NOW()>LIMITE))return[`¡Hola! Ya cerramos la lista de la boda y nos falta saber de ${v('ustedes','ti')}. ¿${v('Nos acompañan','Nos acompañas')}? ${v('Respóndannos','Respóndenos')} por aquí. Esta es ${v('su','tu')} invitación:`,'Preguntar por WhatsApp'];
-  if(old||LIMITE-NOW()<14*864e5)return[`¡Hola! Nos haría muy felices que ${v('nos acompañen','nos acompañes')} en nuestra boda. Esta es ${v('su','tu')} invitación, y ${v('pueden','puedes')} responder hasta el ${CIERRE}:`,'Recordar por WhatsApp'];
-  return[`¡Hola! Queremos que ${v('nos acompañen','nos acompañes')} en nuestra boda. Esta es ${v('su','tu')} invitación, solo para ${v('ustedes','ti')}:`,W]};
+  if(old||LIMITE-NOW()<14*864e5)return[`¡Hola! Nuestra boda no sería igual sin ${v('ustedes','ti')}. ¿${v('Nos cuentan si vienen','Nos cuentas si vienes')}? ${v('Tienen','Tienes')} hasta el ${CIERRE}:`,'Recordar por WhatsApp'];
+  return[`¡Hola! El mar ${v('les','te')} trae algo de nuestra parte, con todo nuestro cariño. Nos casamos y queremos vivirlo ${v('con ustedes','contigo')}:`,W]};
  /* ---- mensajes en la botella y recordatorios ---- */
  let LIB=null,todos=false,libAt=0;const RAIZ='../recuerdos/',liburl=()=>new URL(RAIZ,location.href).href.split('#')[0]+(window.MOCKAPI?'':'#r='+LIB.r);
  async function libro(){if(!K||Date.now()-libAt<25000)return;libAt=Date.now();try{const r=await api({a:'msjs',k:K},25000);if(!r.L)return;LIB=r;pintaLibro();draw();pintaRec()}catch(e){}}

@@ -62,11 +62,12 @@ function filas() {
     rt: r[6] ? new Date(r[6]).getTime() : 0, at: r[7] ? new Date(r[7]).getTime() : 0 })).filter(g => /^inv-/.test(g.id));
 }
 const lugar = () => recuerda('lugar', leerLugar);
-/** Datos para una transferencia (Panel, B9:B11). Solo los recibe quien confirmó que viene; si la cuenta está vacía, la invitación no ofrece esa opción. */
+/** Datos para una transferencia (Panel, B9:B11 y, si hay una segunda, B13:B15). Solo los recibe quien confirmó que viene; si la cuenta está vacía, la invitación no ofrece esa opción. */
 const regalo = () => recuerda('regalo', leerRegalo);
 function leerRegalo() {
-  const p = SpreadsheetApp.getActive().getSheetByName('Panel'), v = p ? p.getRange('B9:B11').getDisplayValues().map(r => String(r[0]).trim()) : [];
-  return v[1] ? { b: v[0], c: v[1], n: v[2] } : { b: '', c: '', n: '' };
+  const p = SpreadsheetApp.getActive().getSheetByName('Panel'), v = p ? p.getRange('B9:B15').getDisplayValues().map(r => String(r[0]).trim()) : [];
+  const una = i => v[i + 1] ? { b: v[i], c: v[i + 1], n: v[i + 2] } : null, L = [una(0), una(4)].filter(Boolean);
+  return L[0] ? Object.assign({}, L[0], L[1] ? { o: L[1] } : {}) : { b: '', c: '', n: '' };
 }
 function leerLugar() {
   const p = SpreadsheetApp.getActive().getSheetByName('Panel'), v = p ? p.getRange('B5:B7').getValues().map(r => String(r[0]).trim()) : [];

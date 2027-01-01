@@ -22,6 +22,8 @@ const mostradas = () => PropertiesService.getScriptProperties().getProperty('FOT
 const esBoda = u => /^(b|yt:|gd:)/.test(u), deInv = () => listaFotos().filter(f => !esBoda(f.u)), deBoda = () => listaFotos().filter(f => esBoda(f.u));
 const bodaVisible = () => PropertiesService.getScriptProperties().getProperty('FOTOSB') !== '0';
 const cuantasFotos = () => mostradas() ? recuerda('fotos', () => deInv().length) : 0;
+/** Cambia si cambia cualquier foto, también cuando la cantidad es la misma. */
+const marcaFotos = () => mostradas() ? recuerda('fotosm', () => deInv().map(f => f.u.slice(1, 7)).join('')) : '';
 const cuantasBoda = () => Date.now() >= LA_BODA && bodaVisible() ? recuerda('boda', () => deBoda().length) : 0;
 function enlaceVideo(s) {
   let m = /^https:\/\/(?:www\.|m\.)?(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/))([\w-]{11})(?![\w-])/.exec(s.trim());
@@ -35,9 +37,13 @@ function fotosInvitado(d) {
   if (d.a !== 'fotos' && d.a !== 'foto') return null;
   const suyo = deNovios(d);
   if (!suyo) {
-    const g = recuerda('filas', filas).find(g => g.id === String(d.id)) || busca(d.id);
-    if (!g || !entra(g, d)) return { gone: true };
-    if (!((d.a === 'foto' ? esBoda(String(d.u)) : d.s === 'boda') ? cuantasBoda() : cuantasFotos())) return d.a === 'fotos' ? { L: [] } : { gone: true };
+    // las fotos bajo la arena las ve cualquiera, también quien abre la invitación pública; las de la boda, solo cada familia con la suya
+    const boda = d.a === 'foto' ? esBoda(String(d.u)) : d.s === 'boda';
+    if (boda) {
+      const g = recuerda('filas', filas).find(g => g.id === String(d.id)) || busca(d.id);
+      if (!g || !entra(g, d)) return { gone: true };
+    }
+    if (!(boda ? cuantasBoda() : cuantasFotos())) return d.a === 'fotos' ? { L: [] } : { gone: true };
   }
   const L = listaFotos(), P = b => L.filter(f => esBoda(f.u) === b).map(f => ({ u: f.u, m: f.m, t: '' }));
   if (d.a === 'fotos') return Object.assign({ L: P(d.s === 'boda') }, suyo ? { v: mostradas() ? 1 : 0, B: P(true), w: bodaVisible() ? 1 : 0 } : {});

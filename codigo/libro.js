@@ -12,7 +12,7 @@ const LIBRO={L:[],i:0,err:'',K:/#r=([0-9a-f]{40,80})/.exec(location.hash)?.[1]||
  modo(){modo=this.L.length?'leer':'enviado'},
  ve(i){if(busy)return;this.i=clamp(i,0,this.L.length-1);modo='leer';mece_();go(7)},
  todos(){if(busy)return;modo='todas';go(7)},
- comp:()=>({title:'Palabras que trajo el mar',text:'Los mensajes para Vladimir y Angie llegaron en una botella:',url:location.href.split(/[?#]/)[0]+location.hash}),
+ comp:()=>({title:'Palabras que trajo el mar',text:'🍾 *Palabras que trajo el mar*\n\nLos mensajes para Vladimir y Angie llegaron en una botella.\n\n💙 Léelos aquí:',url:location.href.split(/[?#]/)[0]+location.hash}),
  /* la hoja es la misma en la que escribió el invitado, con su firma; si el mensaje es largo, la letra se ajusta para que se vea completo */
  carta(){const x=this.L[this.i],T=$('#m-t'),F=$('#m-f');if(!x)return;$('#m1').hidden=false;T.value=x.t;F.value=x.f;for(const e of [T,F]){e.readOnly=true;e.tabIndex=-1;e.onfocus=()=>e.blur()}T.setAttribute('aria-label','Mensaje de '+x.f);for(let k=1;k>.55;k-=.05){T.style.setProperty('--l',k);if(T.scrollHeight<=T.clientHeight+2)break}T.scrollTop=0;F.style.fontSize='';for(let k=25;F.scrollWidth>F.clientWidth+1&&k>12;k-=1)F.style.fontSize=`calc(var(--u)*${k})`;
   const n=this.L.length;$('#l-sig').hidden=this.i>=n-1;$('#l-ant').hidden=this.i<1},

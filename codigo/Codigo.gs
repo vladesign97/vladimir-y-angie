@@ -43,7 +43,7 @@ const ESTADO = { 'Confirmó': 'si', 'No asistirá': 'no' }, TEXTO = { si: 'Confi
 
 /* La lista se guarda 20 segundos en memoria para responder más rápido a quien solo mira; todo lo que escribe lee siempre la hoja. */
 const memoria = () => CacheService.getScriptCache();
-const olvida = () => { try { memoria().removeAll(['filas', 'lugar', 'regalo', 'fotos', 'boda', 'mesas']); } catch (x) {} };
+const olvida = () => { try { memoria().removeAll(['filas', 'lugar', 'regalo', 'fotos', 'fotosm', 'boda', 'mesas']); } catch (x) {} };
 function recuerda(k, f) {
   try { const v = memoria().get(k); if (v) return JSON.parse(v); } catch (x) {}
   const v = f();
@@ -80,7 +80,7 @@ const publico = g => { const o = Object.assign({}, g), T = telefonos(g); delete 
  * en cualquier otro, el mismo enlace abre la invitación pública: sin nombre, sin lugar, sin cuentas y sin poder responder.
  * Los novios pueden abrir un lugar más desde su panel. Columna J: {c: cuántos teléfonos caben, L: [[clave, señas, última visita]]}.
  */
-const SEMANA = 6 * 864e5, AJENO = { publica: true, gone: true };
+const AJENO = { publica: true, gone: true };
 let llave_ = null;
 const laLlave = () => llave_ === null ? llave_ = PropertiesService.getScriptProperties().getProperty('LLAVE') || '' : llave_;
 function telefonos(g) {
@@ -91,8 +91,9 @@ function telefonos(g) {
 const paseDe = id => Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, laLlave() + ':' + id).slice(0, 12).map(b => ('0' + (b & 255).toString(16)).slice(-2)).join('');
 const signos = (v, n) => { const t = String(v || ''); return /^[a-z0-9]+$/.test(t) && t.length >= n && t.length <= 40 ? t : ''; };
 /**
- * 0 ajeno · 1 registrado · 2 los novios · 3 hay lugar libre · 4 el mismo iPhone, que olvidó su clave.
- * Safari borra lo guardado tras unos días sin visitas: solo entonces bastan las señas del aparato (modelo e idioma).
+ * 0 ajeno · 1 registrado · 2 los novios · 3 hay lugar libre · 4 el mismo aparato con otra clave.
+ * Otro navegador, una ventana privada o la app instalada no comparten memoria: bastan las señas (modelo e idioma).
+ * El costo: otro teléfono del mismo modelo e idioma también entraría con ese enlace.
  */
 function entra(g, d) {
   if (laLlave() && (d.k === laLlave() || d.p && d.p === paseDe(g.id))) return 2;
@@ -100,13 +101,13 @@ function entra(g, d) {
   if (!t) return 0;
   if (T.L.some(x => x[0] === t)) return 1;
   if (T.L.length < T.c) return 3;
-  return s && T.L.some(x => x[1] === s && Date.now() - x[2] > SEMANA) ? 4 : 0;
+  return s && T.L.some(x => x[1] === s) ? 4 : 0;
 }
 /** Siempre dentro de conTurno y con la fila recién leída. */
 function registrar(g, d) {
   const e = entra(g, d), t = signos(d.tel, 20), s = signos(d.s_, 6), T = telefonos(g);
   if (!e || e === 2) return e;
-  const i = e === 1 ? T.L.findIndex(x => x[0] === t) : e === 4 ? T.L.findIndex(x => x[1] === s && Date.now() - x[2] > SEMANA) : T.L.length;
+  const i = e === 1 ? T.L.findIndex(x => x[0] === t) : e === 4 ? T.L.findIndex(x => x[1] === s) : T.L.length;
   T.L[i] = [t, s || (T.L[i] || [])[1] || '', Date.now()];
   guardaTel(g, T);
   return 1;
@@ -165,7 +166,7 @@ function conTurno(f) {
 const busca = id => filas().find(g => g.id === String(id));
 
 /** Lo único que puede leer un invitado: su propia invitación y el lugar. */
-const suya = (g, previa) => ({ name: g.name, seats: g.seats, status: g.status, count: g.count, v: g.rt, lugar: lugar(), regalo: g.status === 'si' || previa ? regalo() : null, mesa: g.status === 'si' && typeof susMesas === 'function' ? susMesas(g.id) : [], fotos: typeof cuantasFotos === 'function' ? cuantasFotos() : 0, boda: typeof cuantasBoda === 'function' ? cuantasBoda() : 0 });
+const suya = (g, previa) => ({ name: g.name, seats: g.seats, status: g.status, count: g.count, v: g.rt, lugar: lugar(), regalo: g.status === 'si' || previa ? regalo() : null, mesa: g.status === 'si' && typeof susMesas === 'function' ? susMesas(g.id) : [], fotos: typeof cuantasFotos === 'function' ? cuantasFotos() : 0, fm: typeof marcaFotos === 'function' ? marcaFotos() : '', boda: typeof cuantasBoda === 'function' ? cuantasBoda() : 0 });
 function ver(d) {
   const g = recuerda('filas', filas).find(g => g.id === String(d.id)) || busca(d.id);
   return g ? abre(g, d) : { gone: true };

@@ -56,10 +56,10 @@ function onEdit() { olvida(); }
 function filas() {
   const h = hoja(), n = h.getLastRow() - 1;
   if (n < 1) return [];
-  return h.getRange(2, 1, n, COLS.length).getValues().map((r, i) => ({
+  return h.getRange(2, 1, n, 10).getValues().map((r, i) => ({
     fila: i + 2, id: String(r[0]), code: String(r[1]), name: String(r[2]), seats: Number(r[3]) || 1,
     status: ESTADO[r[4]] || 'pendiente', count: Number(r[5]) || 0,
-    rt: r[6] ? new Date(r[6]).getTime() : 0, at: r[7] ? new Date(r[7]).getTime() : 0 })).filter(g => /^inv-/.test(g.id));
+    rt: r[6] ? new Date(r[6]).getTime() : 0, at: r[7] ? new Date(r[7]).getTime() : 0, tel: String(r[9] || '') })).filter(g => /^inv-/.test(g.id));
 }
 const lugar = () => recuerda('lugar', leerLugar);
 /** Datos para una transferencia (Panel, B9:B11 y, si hay una segunda, B13:B15). Solo los recibe quien confirmó que viene; si la cuenta está vacía, la invitación no ofrece esa opción. */
@@ -73,7 +73,56 @@ function leerLugar() {
   const p = SpreadsheetApp.getActive().getSheetByName('Panel'), v = p ? p.getRange('B5:B7').getValues().map(r => String(r[0]).trim()) : [];
   return v[0] ? { n: v[0], t: v[1], m: /^https:\/\//.test(v[2]) ? v[2] : '' } : null;
 }
-const publico = g => { const o = Object.assign({}, g); delete o.fila; return o; };
+const publico = g => { const o = Object.assign({}, g), T = telefonos(g); delete o.fila; o.tel = T.L.length; o.cupo = T.c; o.p = paseDe(g.id); return o; };
+
+/**
+ * El enlace personal solo vale en el teléfono del invitado. El primero que toca la invitación queda registrado (columna J);
+ * en cualquier otro, el mismo enlace abre la invitación pública: sin nombre, sin lugar, sin cuentas y sin poder responder.
+ * Los novios pueden abrir un lugar más desde su panel. Columna J: {c: cuántos teléfonos caben, L: [[clave, señas, última visita]]}.
+ */
+const SEMANA = 6 * 864e5, AJENO = { publica: true, gone: true };
+let llave_ = null;
+const laLlave = () => llave_ === null ? llave_ = PropertiesService.getScriptProperties().getProperty('LLAVE') || '' : llave_;
+function telefonos(g) {
+  try { const T = JSON.parse(g.tel); if (Array.isArray(T.L)) return { c: Number(T.c) || 1, L: T.L }; } catch (x) {}
+  return { c: 1, L: [] };
+}
+/** Pase de vista previa: abre una sola invitación, solo para mirar, y no registra ningún teléfono. */
+const paseDe = id => Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, laLlave() + ':' + id).slice(0, 12).map(b => ('0' + (b & 255).toString(16)).slice(-2)).join('');
+const signos = (v, n) => { const t = String(v || ''); return /^[a-z0-9]+$/.test(t) && t.length >= n && t.length <= 40 ? t : ''; };
+/**
+ * 0 ajeno · 1 registrado · 2 los novios · 3 hay lugar libre · 4 el mismo iPhone, que olvidó su clave.
+ * Safari borra lo guardado tras unos días sin visitas: solo entonces bastan las señas del aparato (modelo e idioma).
+ */
+function entra(g, d) {
+  if (laLlave() && (d.k === laLlave() || d.p && d.p === paseDe(g.id))) return 2;
+  const t = signos(d.tel, 20), s = signos(d.s_, 6), T = telefonos(g);
+  if (!t) return 0;
+  if (T.L.some(x => x[0] === t)) return 1;
+  if (T.L.length < T.c) return 3;
+  return s && T.L.some(x => x[1] === s && Date.now() - x[2] > SEMANA) ? 4 : 0;
+}
+/** Siempre dentro de conTurno y con la fila recién leída. */
+function registrar(g, d) {
+  const e = entra(g, d), t = signos(d.tel, 20), s = signos(d.s_, 6), T = telefonos(g);
+  if (!e || e === 2) return e;
+  const i = e === 1 ? T.L.findIndex(x => x[0] === t) : e === 4 ? T.L.findIndex(x => x[1] === s && Date.now() - x[2] > SEMANA) : T.L.length;
+  T.L[i] = [t, s || (T.L[i] || [])[1] || '', Date.now()];
+  guardaTel(g, T);
+  return 1;
+}
+function guardaTel(g, T) {
+  hoja().getRange(1, 10).setValue('Teléfonos');
+  hoja().getRange(g.fila, 10).setValue(JSON.stringify(T));
+}
+/** Desde el panel: abrir lugar para un teléfono más, o empezar de cero. */
+function cambiaTel(d) {
+  const g = busca(d.id);
+  if (!g) return { gone: true };
+  const T = telefonos(g);
+  guardaTel(g, d.v === 'cero' ? { c: 1, L: [] } : { c: Math.min(12, T.L.length + 1), L: T.L });
+  return { g: publico(busca(d.id)) };
+}
 
 function doGet() { return json({ ok: true }); }
 
@@ -96,6 +145,7 @@ function doPost(e) {
     if (d.a === 'list') return json({ list: recuerda('filas', filas).map(publico), corta: String(PropertiesService.getScriptProperties().getProperty('DIRECCION') || '1') });
     if (d.a === 'add') return json(conTurno(() => crear(d)));
     if (d.a === 'edit') return json(conTurno(() => editar(d)));
+    if (d.a === 'tel') return json(conTurno(() => cambiaTel(d)));
     if (d.a === 'del') return json(conTurno(() => borrar(d)));
     if (typeof fotosNovios === 'function') { const r = fotosNovios(d); if (r) return json(r); }
     if (typeof mesas === 'function') { const r = mesas(d); if (r) return json(r); }
@@ -118,7 +168,16 @@ const busca = id => filas().find(g => g.id === String(id));
 const suya = (g, previa) => ({ name: g.name, seats: g.seats, status: g.status, count: g.count, v: g.rt, lugar: lugar(), regalo: g.status === 'si' || previa ? regalo() : null, mesa: g.status === 'si' && typeof susMesas === 'function' ? susMesas(g.id) : [], fotos: typeof cuantasFotos === 'function' ? cuantasFotos() : 0 });
 function ver(d) {
   const g = recuerda('filas', filas).find(g => g.id === String(d.id)) || busca(d.id);
-  return g ? suya(g, d.ver) : { gone: true };
+  return g ? abre(g, d) : { gone: true };
+}
+function abre(g, d) {
+  let e = entra(g, d);
+  const T = telefonos(g), yo = T.L.find(x => x[0] === d.tel);
+  if (e === 4 || e === 3 && d.reg || e === 1 && Date.now() - yo[2] > 864e5) {
+    e = conTurno(() => { g = busca(g.id); return g ? registrar(g, d) : 0; });
+    if (!g) return { gone: true };
+  }
+  return e ? Object.assign(suya(g, e === 2 && d.ver), e === 3 ? { libre: 1 } : {}) : AJENO;
 }
 /** Enlace corto: los primeros ocho signos del largo. Si dos invitaciones empezaran igual no se abre ninguna, y nunca la de otra familia. */
 function corta(d) {
@@ -127,7 +186,9 @@ function corta(d) {
   const de = L => L.filter(g => g.id.indexOf('inv-' + c) === 0);
   let L = de(recuerda('filas', filas));
   if (!L.length) L = de(filas());
-  return L.length === 1 ? Object.assign({ id: L[0].id }, suya(L[0])) : { gone: true };
+  if (L.length !== 1) return { gone: true };
+  const r = abre(L[0], d);
+  return r.gone ? r : Object.assign({ id: L[0].id }, r);
 }
 /**
  * Una invitación es una sola fila, y conTurno atiende las respuestas de una en una: por muchos teléfonos que respondan
@@ -137,6 +198,7 @@ function corta(d) {
 function responder(d) {
   const g = busca(d.id);
   if (!g) return { gone: true };
+  if (!registrar(g, d)) return AJENO;
   const n = Math.max(0, Math.min(g.seats, Math.floor(Number(d.n)) || 0)), s = n ? 'si' : 'no', antes = g.status !== 'pendiente';
   const igual = antes && g.status === s && g.count === n;
   if (igual) return suya(g);

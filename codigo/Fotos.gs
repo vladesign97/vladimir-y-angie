@@ -29,7 +29,8 @@ function fotosInvitado(d) {
   if (d.a !== 'fotos' && d.a !== 'foto') return null;
   const suyo = deNovios(d);
   if (!suyo) {
-    if (!(recuerda('filas', filas).some(g => g.id === String(d.id)) || busca(d.id))) return { gone: true };
+    const g = recuerda('filas', filas).find(g => g.id === String(d.id)) || busca(d.id);
+    if (!g || !entra(g, d)) return { gone: true };
     if (!cuantasFotos()) return d.a === 'fotos' ? { L: [] } : { gone: true };
   }
   const L = listaFotos();

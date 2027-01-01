@@ -32,6 +32,7 @@ function invitado(d) {
 function escribir(d) {
   const g = busca(d.id), t = carta(d.t, 300), u = String(d.u || '').replace(/[^a-z0-9]/g, '').slice(0, 24);
   if (!g) return { gone: true };
+  if (!registrar(g, d)) return AJENO;
   if (!t || u.length < 8) return { error: 'datos' };
   const L = leer('Mensajes').filter(r => r[5] === g.id);
   if (L.some(r => r[6] === 'm' + u)) return { ok: true };
@@ -55,7 +56,7 @@ function visita(d) {
 }
 function apuntar(d) {
   const g = busca(d.id), s = String(d.s);
-  if (!g) return { gone: true };
+  if (!g || !entra(g, d)) return { gone: true };
   if (!SERVICIOS.test(s)) return { error: 'datos' };
   const L = leer('Recordatorios'), i = L.findIndex(r => r[1] === s), h = pestana('Recordatorios');
   if (i >= 0) h.getRange(i + 2, 1).setValue(g.id);
